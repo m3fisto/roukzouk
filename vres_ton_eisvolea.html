@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Βρες τον Εισβολέα! 🎄</title>
+    <style>
+        :root {
+            --bg-color: #0b251b;
+            --panel-bg: #143d2c;
+            --gold: #ffd700;
+            --team1: #e63946;
+            --team2: #457b9d;
+            --text: #ffffff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 15px 25px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        h1 {
+            margin: 0;
+            color: var(--gold);
+            font-size: 2.2em;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.6);
+        }
+        #round-info {
+            font-size: 1.3em;
+            background: rgba(0,0,0,0.35);
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: 2px solid var(--gold);
+        }
+        #controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.3);
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-size: 0.9em;
+        }
+        button {
+            background-color: var(--panel-bg);
+            color: white;
+            border: 2px solid var(--gold);
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        button:hover { background-color: #1f5c43; }
+        button:active { transform: scale(0.96); }
+        .hint { color: #ccc; margin-left: 8px; }
+
+        /* Main Game Grid Area */
+        #game-area {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        #grid-wrapper {
+            display: grid;
+            gap: 6px;
+            background: var(--panel-bg);
+            padding: 15px;
+            border-radius: 16px;
+            border: 3px solid var(--gold);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+        }
+        .coord-label {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: var(--gold);
+            font-size: 1.2em;
+            opacity: 0.85;
+        }
+        .cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255,255,255,0.06);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.25s, background 0.25s, box-shadow 0.25s;
+        }
+        .cell:hover {
+            background: rgba(255,255,255,0.15);
+        }
+        .cell.revealed {
+            background: rgba(255, 215, 0, 0.35);
+            border: 3px solid var(--gold);
+            box-shadow: 0 0 25px var(--gold);
+            transform: scale(1.25);
+            z-index: 10;
+        }
+
+        /* Teams & Scoreboard */
+        #teams-bar {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-top: 12px;
+            gap: 20px;
+        }
+        .team-card {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 12px 28px;
+            border-radius: 14px;
+            border: 4px solid transparent;
+            opacity: 0.55;
+            transition: all 0.25s;
+        }
+        #team1 { background-color: var(--team1); }
+        #team2 { background-color: var(--team2); }
+        .team-active {
+            opacity: 1 !important;
+            border-color: var(--gold) !important;
+            box-shadow: 0 0 30px var(--gold);
+            transform: scale(1.07);
+        }
+        .team-name {
+            font-size: 1.6em;
+            font-weight: bold;
+        }
+        .team-score {
+            font-size: 2.2em;
+            font-weight: bold;
+            background: rgba(0,0,0,0.3);
+            padding: 4px 16px;
+            border-radius: 10px;
+            min-width: 65px;
+            text-align: center;
+        }
+        .score-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .score-btns button {
+            padding: 2px 10px;
+            font-size: 0.9em;
+            border-width: 1px;
+        }
+
+        /* Strike Overlay */
+        #strike-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 16em;
+            color: #ff2a2a;
+            font-weight: bold;
+            text-shadow: 6px 6px 0 #000;
+            display: none;
+            z-index: 1000;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<a href="index.html" style="position:fixed;top:8px;left:8px;z-index:9999;padding:4px 10px;font:14px sans-serif;color:#fff;background:rgba(0,0,0,0.55);border-radius:8px;text-decoration:none;">← Μενού</a>
+
+    <header>
+        <h1>🔍 Βρες τον Εισβολέα! 🎄</h1>
+        <div id="round-info">Γύρος 1 / 12</div>
+    </header>
+
+    <div id="controls">
+        <button onclick="prevRound()">&larr; Προηγούμενος</button>
+        <button onclick="nextRound()">Επόμενος &rarr;</button>
+        <button onclick="revealIntruder()">✨ Αποκάλυψη (R)</button>
+        <button onclick="resetBuzzers()">🔓 Reset Buzzers (Space)</button>
+        <button onclick="showStrike()">❌ Λάθος (X)</button>
+        <span class="hint">Πλήκτρα: A (Ομάδα 1), L (Ομάδα 2), Space (Reset), R (Αποκάλυψη), X (Λάθος)</span>
+    </div>
+
+    <div id="game-area">
+        <div id="grid-wrapper"></div>
+    </div>
+
+    <div id="teams-bar">
+        <div id="team1" class="team-card">
+            <div class="team-name">ΟΜΑΔΑ 1 <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer A)</small></div>
+            <div id="score1" class="team-score">0</div>
+            <div class="score-btns">
+                <button onclick="addScore(1, 10)">+10</button>
+                <button onclick="addScore(1, -10)">-10</button>
+            </div>
+        </div>
+
+        <div id="team2" class="team-card">
+            <div class="team-name">ΟΜΑΔΑ 2 <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer L)</small></div>
+            <div id="score2" class="team-score">0</div>
+            <div class="score-btns">
+                <button onclick="addScore(2, 10)">+10</button>
+                <button onclick="addScore(2, -10)">-10</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="strike-overlay">X</div>
+
+    <script>
+        // --- 12 Rounds (Progressive Difficulty) ---
+        const rounds = [
+            { main: "🎄", odd: "🌵", cols: 6, rows: 4, size: "3.4em" },
+            { main: "🎅", odd: "🤶", cols: 6, rows: 4, size: "3.4em" },
+            { main: "🎁", odd: "🎀", cols: 7, rows: 4, size: "3.2em" },
+            { main: "⛄", odd: "☃️", cols: 7, rows: 5, size: "2.9em" },
+            { main: "🦌", odd: "🐪", cols: 7, rows: 5, size: "2.9em" },
+            { main: "🍪", odd: "🍩", cols: 8, rows: 5, size: "2.7em" },
+            { main: "❄️", odd: "⭐", cols: 8, rows: 5, size: "2.7em" },
+            { main: "🍎", odd: "🍅", cols: 8, rows: 5, size: "2.7em" },
+            { main: "🐶", odd: "🦊", cols: 9, rows: 5, size: "2.5em" },
+            { main: "😀", odd: "😃", cols: 9, rows: 6, size: "2.3em" },
+            { main: "🧸", odd: "🐻", cols: 10, rows: 6, size: "2.2em" },
+            { main: "🔔", odd: "🔕", cols: 10, rows: 6, size: "2.2em" }
+        ];
+
+        const colLetters = ["Α", "Β", "Γ", "Δ", "Ε", "Ζ", "Η", "Θ", "Ι", "Κ", "Λ", "Μ"];
+
+        let currentRound = 0;
+        let oddIndex = -1;
+        let buzzerLocked = false;
+        let scores = { 1: 0, 2: 0 };
+
+        // --- Synthesized Sound Effects (Offline Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type, duration, endFreq = null) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            if (endFreq) {
+                osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playBuzzerSound() { playTone(320, 'square', 0.25); }
+        function playDingSound() {
+            playTone(880, 'sine', 0.4);
+            setTimeout(() => playTone(1174, 'sine', 0.5), 120);
+        }
+        function playStrikeSound() { playTone(150, 'sawtooth', 0.45, 60); }
+
+        // --- Render Grid ---
+        function renderRound() {
+            const r = rounds[currentRound];
+            document.getElementById('round-info').innerText = `Γύρος ${currentRound + 1} / ${rounds.length}`;
+
+            const totalCells = r.cols * r.rows;
+            oddIndex = Math.floor(Math.random() * totalCells);
+
+            const wrapper = document.getElementById('grid-wrapper');
+            wrapper.innerHTML = '';
+            // +1 column for row numbers, +1 row for column letters
+            wrapper.style.gridTemplateColumns = `35px repeat(${r.cols}, minmax(55px, 1fr))`;
+
+            // Top-left empty corner
+            const corner = document.createElement('div');
+            wrapper.appendChild(corner);
+
+            // Column headers (Α, Β, Γ...)
+            for (let c = 0; c < r.cols; c++) {
+                const lbl = document.createElement('div');
+                lbl.className = 'coord-label';
+                lbl.innerText = colLetters[c];
+                wrapper.appendChild(lbl);
+            }
+
+            // Rows
+            let cellCounter = 0;
+            for (let row = 0; row < r.rows; row++) {
+                // Row header (1, 2, 3...)
+                const rowLbl = document.createElement('div');
+                rowLbl.className = 'coord-label';
+                rowLbl.innerText = row + 1;
+                wrapper.appendChild(rowLbl);
+
+                for (let col = 0; col < r.cols; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.style.fontSize = r.size;
+                    cell.style.padding = '4px 8px';
+                    const isOdd = (cellCounter === oddIndex);
+                    cell.innerText = isOdd ? r.odd : r.main;
+
+                    if (isOdd) {
+                        cell.id = 'intruder-cell';
+                        cell.onclick = revealIntruder;
+                    } else {
+                        cell.onclick = showStrike;
+                    }
+
+                    wrapper.appendChild(cell);
+                    cellCounter++;
+                }
+            }
+            resetBuzzers();
+        }
+
+        function revealIntruder() {
+            const el = document.getElementById('intruder-cell');
+            if (el && !el.classList.contains('revealed')) {
+                el.classList.add('revealed');
+                playDingSound();
+            }
+        }
+
+        function showStrike() {
+            playStrikeSound();
+            const overlay = document.getElementById('strike-overlay');
+            overlay.style.display = 'block';
+            setTimeout(() => { overlay.style.display = 'none'; }, 800);
+        }
+
+        function nextRound() {
+            if (currentRound < rounds.length - 1) {
+                currentRound++;
+                renderRound();
+            }
+        }
+
+        function prevRound() {
+            if (currentRound > 0) {
+                currentRound--;
+                renderRound();
+            }
+        }
+
+        function addScore(team, pts) {
+            scores[team] = Math.max(0, scores[team] + pts);
+            document.getElementById(`score${team}`).innerText = scores[team];
+        }
+
+        // --- Buzzer Logic ---
+        function activateBuzzer(teamId) {
+            if (buzzerLocked) return;
+            buzzerLocked = true;
+            playBuzzerSound();
+            document.getElementById('team1').classList.remove('team-active');
+            document.getElementById('team2').classList.remove('team-active');
+            document.getElementById(`team${teamId}`).classList.add('team-active');
+        }
+
+        function resetBuzzers() {
+            buzzerLocked = false;
+            document.getElementById('team1').classList.remove('team-active');
+            document.getElementById('team2').classList.remove('team-active');
+        }
+
+        // --- Keyboard & ESP32 BLE Buzzer Listeners ---
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if (key === 'a') activateBuzzer(1);
+            else if (key === 'l') activateBuzzer(2);
+            else if (e.code === 'Space') {
+                e.preventDefault();
+                resetBuzzers();
+            }
+            else if (key === 'r') revealIntruder();
+            else if (key === 'x') showStrike();
+            else if (e.key === 'ArrowRight') nextRound();
+            else if (e.key === 'ArrowLeft') prevRound();
+        });
+
+        // Start game
+        renderRound();
+    </script>
+</body>
+</html>
