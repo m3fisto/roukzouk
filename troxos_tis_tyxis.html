@@ -14,6 +14,8 @@
             --gold: #ffd700;
             --team1: #e63946;
             --team2: #457b9d;
+            --team3: #2e9e4f;
+            --team4: #e0b400;
             --text: #ffffff;
         }
         * { box-sizing: border-box; }
@@ -198,6 +200,17 @@
         }
         #team1 { background-color: var(--team1); }
         #team2 { background-color: var(--team2); }
+        #team3 { background-color: var(--team3); display: none; }
+        #team4 { background-color: var(--team4); color: #1a1a1a; display: none; }
+        #team-count-modal {
+            position: fixed; inset: 0; z-index: 2000;
+            background: rgba(0,0,0,0.85);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 25px;
+        }
+        #team-count-modal h2 { color: var(--gold); font-size: 2.2em; margin: 0; }
+        #team-count-modal .opts { display: flex; gap: 25px; }
+        #team-count-modal button { font-size: 2.5em; padding: 20px 45px; }
         .team-active {
             opacity: 1 !important;
             border-color: var(--gold) !important;
@@ -265,6 +278,7 @@
     </header>
 
     <div id="controls">
+        <button onclick="newGame()">🗑️ Νέο Παιχνίδι</button>
         <button onclick="prevRound()">&larr; Προηγούμενη</button>
         <button onclick="nextRound()">Επόμενη &rarr;</button>
         <button id="play-btn" onclick="toggleAutoReveal()">▶️ Έναρξη (Enter)</button>
@@ -287,7 +301,7 @@
 
     <div id="teams-bar">
         <div id="team1" class="team-card">
-            <div class="team-name">ΟΜΑΔΑ 1 <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer A)</small></div>
+            <div class="team-name">ΚΟΚΚΙΝΗ <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer A)</small></div>
             <div id="score1" class="team-score">0</div>
             <button class="win-btn" onclick="awardRoundPoints(1)">🏆 Κέρδισε!</button>
             <div class="score-btns">
@@ -297,13 +311,42 @@
         </div>
 
         <div id="team2" class="team-card">
-            <div class="team-name">ΟΜΑΔΑ 2 <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer L)</small></div>
+            <div class="team-name">ΜΠΛΕ <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer L)</small></div>
             <div id="score2" class="team-score">0</div>
             <button class="win-btn" onclick="awardRoundPoints(2)">🏆 Κέρδισε!</button>
             <div class="score-btns">
                 <button onclick="addScore(2, 10)">+10</button>
                 <button onclick="addScore(2, -10)">-10</button>
             </div>
+        </div>
+
+        <div id="team3" class="team-card">
+            <div class="team-name">ΠΡΑΣΙΝΗ <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer G)</small></div>
+            <div id="score3" class="team-score">0</div>
+            <button class="win-btn" onclick="awardRoundPoints(3)">🏆 Κέρδισε!</button>
+            <div class="score-btns">
+                <button onclick="addScore(3, 10)">+10</button>
+                <button onclick="addScore(3, -10)">-10</button>
+            </div>
+        </div>
+
+        <div id="team4" class="team-card">
+            <div class="team-name">ΚΙΤΡΙΝΗ <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer Y)</small></div>
+            <div id="score4" class="team-score">0</div>
+            <button class="win-btn" onclick="awardRoundPoints(4)">🏆 Κέρδισε!</button>
+            <div class="score-btns">
+                <button onclick="addScore(4, 10)">+10</button>
+                <button onclick="addScore(4, -10)">-10</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="team-count-modal">
+        <h2>🎄 Πόσες ομάδες θα παίξουν; 🎄</h2>
+        <div class="opts">
+            <button onclick="selectTeamCount(2)">2</button>
+            <button onclick="selectTeamCount(3)">3</button>
+            <button onclick="selectTeamCount(4)">4</button>
         </div>
     </div>
 
@@ -341,7 +384,49 @@
         let currentRoundPoints = 100;
         let autoTimer = null;
         let buzzerLocked = false;
-        let scores = { 1: 0, 2: 0 };
+        let scores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        let numTeams = 2;
+        const teamLabels = { 1: 'ΚΟΚΚΙΝΗ ΟΜΑΔΑ', 2: 'ΜΠΛΕ ΟΜΑΔΑ', 3: 'ΠΡΑΣΙΝΗ ΟΜΑΔΑ', 4: 'ΚΙΤΡΙΝΗ ΟΜΑΔΑ' };
+
+        const SAVE_KEY = 'troxos_game_state_v1';
+        let teamsChosen = false;
+
+        function saveState() {
+            if (!teamsChosen) return;
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify({ numTeams, scores, currentRound }));
+            } catch (e) { /* ignore */ }
+        }
+
+        function restoreState() {
+            let s;
+            try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { s = null; }
+            if (!s) return;
+            scores = Object.assign(scores, s.scores);
+            currentRound = Math.min(s.currentRound || 0, puzzles.length - 1);
+            selectTeamCount(s.numTeams);
+            for (let i = 1; i <= 4; i++) document.getElementById(`score${i}`).innerText = scores[i];
+        }
+
+        function newGame() {
+            if (!confirm('Να διαγραφούν τα σκορ και να ξεκινήσει νέο παιχνίδι;')) return;
+            localStorage.removeItem(SAVE_KEY);
+            location.reload();
+        }
+
+        function selectTeamCount(n) {
+            teamsChosen = true;
+            numTeams = n;
+            for (let i = 3; i <= 4; i++) {
+                document.getElementById(`team${i}`).style.display = i <= n ? 'flex' : 'none';
+            }
+            document.getElementById('team-count-modal').style.display = 'none';
+            saveState();
+        }
+
+        function clearActiveTeams() {
+            for (let i = 1; i <= 4; i++) document.getElementById(`team${i}`).classList.remove('team-active');
+        }
 
         // --- Offline Web Audio API Sound Effects ---
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -426,6 +511,7 @@
 
             updateRoundPoints();
             setStatus("Πάτησε «Έναρξη» (Enter) για να αρχίσουν να ανοίγουν τα γράμματα!");
+            saveState();
         }
 
         function updateRoundPoints() {
@@ -528,21 +614,19 @@
 
         // --- Buzzer & Scoring Logic ---
         function activateBuzzer(teamId) {
-            if (buzzerLocked) return;
+            if (buzzerLocked || teamId > numTeams) return;
             buzzerLocked = true;
             stopAutoReveal(); // Immediately freeze letter reveal!
             playBuzzerSound();
 
-            document.getElementById('team1').classList.remove('team-active');
-            document.getElementById('team2').classList.remove('team-active');
+            clearActiveTeams();
             document.getElementById(`team${teamId}`).classList.add('team-active');
-            setStatus(`🔔 Η ΟΜΑΔΑ ${teamId} πάτησε πρώτη! Ακούμε την απάντηση...`);
+            setStatus(`🔔 Η ${teamLabels[teamId]} πάτησε πρώτη! Ακούμε την απάντηση...`);
         }
 
         function resetBuzzers() {
             buzzerLocked = false;
-            document.getElementById('team1').classList.remove('team-active');
-            document.getElementById('team2').classList.remove('team-active');
+            clearActiveTeams();
             if (!autoTimer && hiddenTileIds.length > 0) {
                 setStatus("Buzzers έτοιμα! Πάτησε Enter για συνέχεια.");
             }
@@ -558,12 +642,13 @@
         function addScore(team, pts) {
             scores[team] = Math.max(0, scores[team] + pts);
             document.getElementById(`score${team}`).innerText = scores[team];
+            saveState();
         }
 
         function awardRoundPoints(team) {
             addScore(team, currentRoundPoints);
             revealAll();
-            setStatus(`🏆 Μπράβο στην ΟΜΑΔΑ ${team}! (+${currentRoundPoints} πόντοι)`);
+            setStatus(`🏆 Μπράβο στην ${teamLabels[team]}! (+${currentRoundPoints} πόντοι)`);
         }
 
         function nextRound() {
@@ -585,6 +670,8 @@
             const key = e.key.toLowerCase();
             if (key === 'a') activateBuzzer(1);
             else if (key === 'l') activateBuzzer(2);
+            else if (key === 'g') activateBuzzer(3);
+            else if (key === 'y') activateBuzzer(4);
             else if (e.code === 'Space') {
                 e.preventDefault();
                 resetBuzzers();
@@ -601,6 +688,7 @@
         });
 
         // Start game
+        restoreState();
         renderRound();
     </script>
 </body>

@@ -535,6 +535,7 @@
     <h1>🎄 Άκου τι είπαν τα Ξωτικά! 🎄</h1>
     
     <div id="controls">
+        <button onclick="newGame()">🗑️ Νέο Παιχνίδι</button>
         <button onclick="prevQuestion()">&larr; Προηγούμενη</button>
         <button onclick="nextQuestion()">Επόμενη &rarr;</button>
         <span class="info-text"> | Πλήκτρα: 1-5 (Αποκάλυψη), A (Ομάδα 1), L (Ομάδα 2), X (Λάθος: 1η απάντηση γύρου αλλάζει σειρά αμέσως, αλλιώς 3 Χ αλλάζουν σειρά)</span>
@@ -622,10 +623,51 @@
             document.getElementById('setup-step-csv').style.display = '';
         }
 
+        // --- Persistence (localStorage) ---
+        const SAVE_KEY = 'xotakia_game_state_v1';
+        let gameStarted = false;
+        let csvRawText = '';
+
+        function saveState() {
+            if (!gameStarted) return;
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify({
+                    numTeams, teamNames, teamScores, currentQuestionIndex, csvRawText
+                }));
+            } catch (e) { /* ignore quota errors */ }
+        }
+
+        function restoreState() {
+            let s;
+            try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { s = null; }
+            if (!s || !s.csvRawText) return false;
+            numTeams = s.numTeams;
+            pairsDef = pairsDef.slice(0, numTeams / 2);
+            teamNames = s.teamNames;
+            teamScores = s.teamScores;
+            csvRawText = s.csvRawText;
+            parseCSV(csvRawText);
+            if (questionsData.length === 0) return false;
+            currentQuestionIndex = Math.min(s.currentQuestionIndex || 0, questionsData.length - 1);
+            gameStarted = true;
+            document.getElementById('setup-modal').classList.add('hidden');
+            renderQuestion();
+            updateTeamLabels();
+            return true;
+        }
+
+        function newGame() {
+            if (!confirm('Να διαγραφούν σκορ και πρόοδος και να ξεκινήσει νέο παιχνίδι;')) return;
+            localStorage.removeItem(SAVE_KEY);
+            location.reload();
+        }
+
         function startGame() {
             if (questionsData.length === 0) return;
+            gameStarted = true;
             document.getElementById('setup-modal').classList.add('hidden');
             updateTeamLabels();
+            saveState();
         }
 
         // --- Audio Context Synthesis for stand-alone SFX ---
@@ -679,6 +721,7 @@
             reader.onload = function(e) {
                 const text = e.target.result;
                 parseCSV(text);
+                csvRawText = text;
                 if (questionsData.length > 0) {
                     currentQuestionIndex = 0;
                     renderQuestion();
@@ -800,6 +843,7 @@
             controlTeamId = null;
             roundPhase = 'waiting';
             controlSwitchedOnce = false;
+            saveState();
             setRoundStatus(`Ζευγάρι ${currentMatchIndex + 1}: ${teamNames[currentPair[0] - 1]} εναντίον ${teamNames[currentPair[1] - 1]} — Ο πρώτος buzzer απαντά`);
         }
 
@@ -974,6 +1018,7 @@
                 if (miniEl) miniEl.textContent = teamScores[id];
             }
             updateTeamButtonScores();
+            saveState();
         }
 
         function nextQuestion() {
