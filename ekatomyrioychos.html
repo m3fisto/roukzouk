@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ποιος θέλει να γίνει Εκατομμυριούχος; 🎄</title>
+    <style>
+        :root {
+            --bg-color: #0a1030;
+            --panel-bg: #142160;
+            --gold: #ffd700;
+            --text: #ffffff;
+            --t1: #e63946;
+            --t2: #457b9d;
+            --t3: #2e9e4f;
+            --t4: #e0b400;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top, #1b2a80, var(--bg-color) 70%);
+            color: var(--text);
+            margin: 0;
+            padding: 12px 25px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        h1 { margin: 0; color: var(--gold); font-size: 2em; text-shadow: 2px 2px 5px rgba(0,0,0,0.6); }
+        .badge {
+            font-size: 1.2em; background: rgba(0,0,0,0.35);
+            padding: 6px 18px; border-radius: 20px; border: 2px solid var(--gold);
+        }
+        button {
+            background-color: var(--panel-bg); color: white;
+            border: 2px solid var(--gold); padding: 6px 14px; border-radius: 8px;
+            font-size: 1em; font-weight: bold; cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        button:hover:not(:disabled) { background-color: #243a9c; }
+        button:active:not(:disabled) { transform: scale(0.96); }
+        button:disabled { opacity: 0.3; cursor: default; }
+        #controls {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.3); padding: 6px 12px; border-radius: 10px;
+            margin-bottom: 10px; font-size: 0.85em;
+        }
+        .hint { color: #bbb; }
+
+        #game-area {
+            flex-grow: 1; display: flex; flex-direction: column;
+            justify-content: center; gap: 16px; padding: 0 4%; min-height: 0;
+        }
+        #question-box {
+            background: linear-gradient(180deg, #1a2a8c, #0f1a5c);
+            border: 3px solid var(--gold); border-radius: 40px;
+            padding: 22px 40px; text-align: center;
+            font-size: 2em; font-weight: bold; min-height: 110px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+        }
+        #answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 30px; }
+        .answer {
+            position: relative; overflow: hidden;
+            display: flex; align-items: center; gap: 14px;
+            padding: 16px 28px; font-size: 1.6em; text-align: left;
+            background: linear-gradient(180deg, #1a2a8c, #0f1a5c);
+            border: 3px solid var(--gold); border-radius: 40px;
+            cursor: pointer; transition: background 0.25s, transform 0.15s;
+        }
+        .answer .letter { color: #ff9f1c; font-weight: bold; z-index: 1; }
+        .answer .text { z-index: 1; }
+        .answer .bar {
+            position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+            background: rgba(255, 215, 0, 0.35); z-index: 0; transition: width 0.8s;
+        }
+        .answer .pct { margin-left: auto; z-index: 1; color: var(--gold); }
+        .answer:hover:not(.locked) { transform: scale(1.02); }
+        .answer.selected { background: #e08a00; color: #111; }
+        .answer.selected .letter { color: #111; }
+        .answer.correct { background: #15a34a; animation: pulse 0.6s 3; }
+        .answer.wrong { background: #b91c1c; }
+        .answer.hidden-opt { visibility: hidden; }
+        .answer.locked { cursor: default; }
+        @keyframes pulse { 50% { transform: scale(1.04); } }
+
+        #status-text { text-align: center; font-size: 1.4em; font-weight: bold; min-height: 36px; color: #e2e8f0; }
+        #help-info {
+            text-align: center; font-size: 1.25em; min-height: 34px;
+            color: var(--gold); font-style: italic;
+        }
+
+        #teams-bar { display: flex; justify-content: space-around; gap: 14px; margin-top: 8px; }
+        .team-card {
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            padding: 10px 18px; border-radius: 14px; border: 4px solid transparent;
+            opacity: 0.6; transition: all 0.25s; min-width: 200px;
+        }
+        .team-card.t1 { background: var(--t1); }
+        .team-card.t2 { background: var(--t2); }
+        .team-card.t3 { background: var(--t3); }
+        .team-card.t4 { background: var(--t4); color: #1a1a1a; }
+        .team-card.active {
+            opacity: 1; border-color: var(--gold); box-shadow: 0 0 30px var(--gold); transform: scale(1.06);
+        }
+        .team-card.tried { opacity: 0.25; }
+        .team-name { font-size: 1.3em; font-weight: bold; }
+        .team-name small { font-size: 0.55em; font-weight: normal; }
+        .team-score {
+            font-size: 1.9em; font-weight: bold; background: rgba(0,0,0,0.3);
+            padding: 2px 16px; border-radius: 10px; color: #fff;
+        }
+        .helps { display: flex; gap: 6px; }
+        .helps button { padding: 4px 9px; font-size: 0.95em; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,0.88);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+            text-align: center;
+        }
+        .modal-overlay h2 { color: var(--gold); font-size: 2.2em; margin: 0; }
+        .modal-overlay .opts { display: flex; gap: 25px; }
+        .modal-overlay .opts button { font-size: 2.5em; padding: 18px 42px; }
+        #start-btn { font-size: 2em; padding: 18px 40px; }
+        #final-overlay h2 { font-size: 3em; }
+    </style>
+</head>
+<body>
+<a href="index.html" style="position:fixed;top:8px;left:8px;z-index:9999;padding:4px 10px;font:14px sans-serif;color:#fff;background:rgba(0,0,0,0.55);border-radius:8px;text-decoration:none;">← Μενού</a>
+
+    <header>
+        <h1>💰 Ποιος θέλει να γίνει Εκατομμυριούχος; 🎄</h1>
+        <div id="round-info" class="badge">Ερώτηση 0 / 0</div>
+    </header>
+
+    <div id="controls">
+        <button id="confirm-btn" onclick="confirmAnswer()">✔ Τελική απάντηση (Enter)</button>
+        <button onclick="nextQuestion()">Επόμενη ερώτηση (N)</button>
+        <button onclick="skipQuestion()">⏭ Παράλειψη</button>
+        <span class="hint">Buzzers: A (Κόκκινη), L (Μπλε), G (Πράσινη), Y (Κίτρινη) · Απάντηση: 1-4 · Βοήθειες: 5 (50/50), 6 (Κοινό), 7 (Τηλέφωνο)</span>
+    </div>
+
+    <div id="game-area">
+        <div id="question-box">—</div>
+        <div id="answers"></div>
+        <div id="status-text"></div>
+        <div id="help-info"></div>
+    </div>
+
+    <div id="teams-bar"></div>
+
+    <!-- Setup: team count -->
+    <div id="count-modal" class="modal-overlay">
+        <h2>🎄 Πόσες ομάδες θα παίξουν; 🎄</h2>
+        <div class="opts">
+            <button onclick="selectTeamCount(1)">1</button>
+            <button onclick="selectTeamCount(2)">2</button>
+            <button onclick="selectTeamCount(3)">3</button>
+            <button onclick="selectTeamCount(4)">4</button>
+        </div>
+    </div>
+
+    <!-- Setup: CSV -->
+    <div id="csv-modal" class="modal-overlay" style="display:none">
+        <h2>🎄 Αρχείο Ερωτήσεων 🎄</h2>
+        <p>Επιλέξτε CSV: Ερώτηση, Α, Β, Γ, Δ, Σωστή (Α/Β/Γ/Δ)</p>
+        <input type="file" id="csv-file" accept=".csv" />
+        <button id="start-btn" onclick="startGame()" disabled>ΕΝΑΡΞΗ ΠΑΙΧΝΙΔΙΟΥ</button>
+    </div>
+
+    <div id="final-overlay" class="modal-overlay" style="display:none">
+        <h2 id="final-text"></h2>
+        <div class="opts">
+            <button style="font-size:1.2em;padding:10px 24px" onclick="document.getElementById('final-overlay').style.display='none'">Κλείσιμο</button>
+            <button style="font-size:1.2em;padding:10px 24px" onclick="location.reload()">Νέο Παιχνίδι</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Config ---
+        const WIN_SCORE = 8;
+        const AUDIENCE_CORRECT_CHANCE = 0.85; // το κοινό: μεγάλη πιθανότητα σωστής
+        const PHONE_CORRECT_CHANCE = 0.60;    // τηλέφωνο: μικρότερη πιθανότητα
+        const TEAM_NAMES = { 1: 'ΚΟΚΚΙΝΗ', 2: 'ΜΠΛΕ', 3: 'ΠΡΑΣΙΝΗ', 4: 'ΚΙΤΡΙΝΗ' };
+        const TEAM_KEYS = { 1: 'A', 2: 'L', 3: 'G', 4: 'Y' };
+        const LETTERS = ['Α', 'Β', 'Γ', 'Δ'];
+
+        // --- State ---
+        let questions = [];
+        let qi = -1;
+        let numTeams = 2;
+        let scores = {};
+        let helps = {};
+        let activeTeam = null;
+        let tried = new Set();
+        let phase = 'setup'; // setup | buzz | answering | revealed | over
+        let selected = null;
+        let hiddenOpts = new Set();
+        let wrongOpts = new Set();
+        let audience = null;
+        let lastCorrect = false;
+
+        // --- Audio ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration, endFreq = null, vol = 0.3) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+        const playBuzz = () => playTone(320, 'square', 0.25);
+        const playSelect = () => playTone(520, 'sine', 0.12);
+        const playWrong = () => playTone(150, 'sawtooth', 0.5, 60, 0.4);
+        const playHelp = () => { playTone(700, 'triangle', 0.15); setTimeout(() => playTone(900, 'triangle', 0.2), 120); };
+        function playCorrect() {
+            playTone(523.25, 'triangle', 0.18);
+            setTimeout(() => playTone(659.25, 'triangle', 0.18), 140);
+            setTimeout(() => playTone(783.99, 'triangle', 0.18), 280);
+            setTimeout(() => playTone(1046.5, 'triangle', 0.5, null, 0.4), 420);
+        }
+
+        // --- Setup ---
+        function selectTeamCount(n) {
+            numTeams = n;
+            for (let i = 1; i <= n; i++) {
+                scores[i] = 0;
+                helps[i] = { fifty: true, audience: true, phone: true };
+            }
+            document.getElementById('count-modal').style.display = 'none';
+            document.getElementById('csv-modal').style.display = 'flex';
+            renderTeams();
+        }
+
+        document.getElementById('csv-file').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                questions = parseCSV(ev.target.result);
+                document.getElementById('start-btn').disabled = questions.length === 0;
+            };
+            reader.readAsText(file);
+        });
+
+        function parseLine(line) {
+            const cells = [];
+            let cur = '', inQ = false;
+            for (let k = 0; k < line.length; k++) {
+                const c = line[k];
+                if (inQ) {
+                    if (c === '"' && line[k + 1] === '"') { cur += '"'; k++; }
+                    else if (c === '"') inQ = false;
+                    else cur += c;
+                } else if (c === '"') inQ = true;
+                else if (c === ',') { cells.push(cur.trim()); cur = ''; }
+                else cur += c;
+            }
+            cells.push(cur.trim());
+            return cells;
+        }
+
+        function parseCorrect(v) {
+            const s = (v || '').trim().toUpperCase();
+            const map = { 'Α': 0, 'A': 0, '1': 0, 'Β': 1, 'B': 1, '2': 1, 'Γ': 2, 'C': 2, '3': 2, 'Δ': 3, 'D': 3, '4': 3 };
+            return s in map ? map[s] : -1;
+        }
+
+        function parseCSV(text) {
+            const lines = text.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+            const out = [];
+            for (const line of lines) {
+                if (!line.trim()) continue;
+                const row = parseLine(line);
+                if (row.length < 6) continue;
+                const correct = parseCorrect(row[5]);
+                if (correct < 0) continue; // header ή άκυρη γραμμή
+                out.push({ q: row[0], answers: row.slice(1, 5), correct });
+            }
+            return out;
+        }
+
+        function startGame() {
+            if (questions.length === 0) return;
+            document.getElementById('csv-modal').style.display = 'none';
+            startQuestion(null);
+        }
+
+        // --- Rendering ---
+        function renderTeams() {
+            const bar = document.getElementById('teams-bar');
+            bar.innerHTML = '';
+            for (let t = 1; t <= numTeams; t++) {
+                const h = helps[t];
+                const canUse = phase === 'answering' && activeTeam === t;
+                const card = document.createElement('div');
+                card.className = `team-card t${t}` + (activeTeam === t ? ' active' : '') + (tried.has(t) && phase !== 'revealed' ? ' tried' : '');
+                card.innerHTML = `
+                    <div class="team-name">${TEAM_NAMES[t]} <small>(Buzzer ${TEAM_KEYS[t]})</small></div>
+                    <div class="team-score">${scores[t]} / ${WIN_SCORE}</div>
+                    <div class="helps">
+                        <button title="50/50 (5)" ${h.fifty && canUse ? '' : 'disabled'} onclick="useHelp(${t}, 'fifty')">50/50</button>
+                        <button title="Βοήθεια κοινού (6)" ${h.audience && canUse ? '' : 'disabled'} onclick="useHelp(${t}, 'audience')">👥</button>
+                        <button title="Τηλέφωνο (7)" ${h.phone && canUse ? '' : 'disabled'} onclick="useHelp(${t}, 'phone')">📞</button>
+                    </div>`;
+                bar.appendChild(card);
+            }
+        }
+
+        function renderQuestion(revealCorrect = false) {
+            const q = questions[qi];
+            document.getElementById('round-info').innerText = `Ερώτηση ${qi + 1} / ${questions.length}`;
+            document.getElementById('question-box').innerText = q.q;
+            const box = document.getElementById('answers');
+            box.innerHTML = '';
+            q.answers.forEach((ans, i) => {
+                const b = document.createElement('div');
+                let cls = 'answer';
+                if (hiddenOpts.has(i)) cls += ' hidden-opt';
+                if (wrongOpts.has(i)) cls += ' wrong';
+                if (selected === i) cls += ' selected';
+                if (revealCorrect && i === q.correct) cls += ' correct';
+                if (phase !== 'answering') cls += ' locked';
+                b.className = cls;
+                const pct = audience && audience[i] !== undefined ? audience[i] : null;
+                b.innerHTML = `<div class="bar" style="width:${pct !== null ? pct : 0}%"></div>
+                    <span class="letter">${LETTERS[i]}:</span><span class="text">${ans}</span>
+                    ${pct !== null ? `<span class="pct">${pct}%</span>` : ''}`;
+                b.onclick = () => selectAnswer(i);
+                box.appendChild(b);
+            });
+            renderTeams();
+        }
+
+        function setStatus(msg) { document.getElementById('status-text').innerText = msg; }
+        function setHelpInfo(msg) { document.getElementById('help-info').innerText = msg || ''; }
+
+        // --- Game flow ---
+        function startQuestion(keepTeam) {
+            qi++;
+            if (qi >= questions.length) { endByQuestions(); return; }
+            tried = new Set();
+            selected = null;
+            hiddenOpts = new Set();
+            wrongOpts = new Set();
+            audience = null;
+            setHelpInfo('');
+            if (numTeams === 1) {
+                activeTeam = 1;
+                phase = 'answering';
+                setStatus('Η ΟΜΑΔΑ παίζει! Διάλεξε απάντηση (1-4).');
+            } else if (keepTeam) {
+                activeTeam = keepTeam;
+                phase = 'answering';
+                setStatus(`Η ${TEAM_NAMES[keepTeam]} ΟΜΑΔΑ συνεχίζει! Διάλεξε απάντηση (1-4).`);
+            } else {
+                activeTeam = null;
+                phase = 'buzz';
+                setStatus('🔔 Πρώτη ομάδα που θα πατήσει το buzzer παίζει!');
+            }
+            renderQuestion();
+        }
+
+        function buzz(team) {
+            if (phase !== 'buzz' || team > numTeams || tried.has(team)) return;
+            activeTeam = team;
+            phase = 'answering';
+            playBuzz();
+            setStatus(`🔔 Η ${TEAM_NAMES[team]} ΟΜΑΔΑ πάτησε πρώτη! Διάλεξε απάντηση (1-4).`);
+            renderQuestion();
+        }
+
+        function selectAnswer(i) {
+            if (phase !== 'answering' || hiddenOpts.has(i) || wrongOpts.has(i)) return;
+            selected = i;
+            playSelect();
+            renderQuestion();
+        }
+
+        function confirmAnswer() {
+            if (phase === 'revealed') { nextQuestion(); return; }
+            if (phase !== 'answering' || selected === null) return;
+            const q = questions[qi];
+            if (selected === q.correct) {
+                scores[activeTeam]++;
+                lastCorrect = true;
+                phase = 'revealed';
+                playCorrect();
+                renderQuestion(true);
+                if (scores[activeTeam] >= WIN_SCORE) {
+                    setStatus(`🏆 Η ${TEAM_NAMES[activeTeam]} ΟΜΑΔΑ κέρδισε!`);
+                    setTimeout(() => showWinner(activeTeam), 1800);
+                } else {
+                    setStatus(`✅ Σωστά! Η ${TEAM_NAMES[activeTeam]} ΟΜΑΔΑ συνεχίζει. (Enter/N για επόμενη)`);
+                }
+            } else {
+                wrongOpts.add(selected);
+                selected = null;
+                tried.add(activeTeam);
+                playWrong();
+                const remaining = [];
+                for (let t = 1; t <= numTeams; t++) if (!tried.has(t)) remaining.push(t);
+                if (remaining.length === 0) {
+                    lastCorrect = false;
+                    phase = 'revealed';
+                    setStatus('❌ Λάθος! Η σωστή απάντηση αποκαλύφθηκε. (Enter/N για επόμενη)');
+                    activeTeam = null;
+                    renderQuestion(true);
+                } else {
+                    activeTeam = null;
+                    phase = 'buzz';
+                    setStatus('❌ Λάθος! Οι υπόλοιπες ομάδες μπορούν να πατήσουν buzzer!');
+                    renderQuestion();
+                }
+            }
+        }
+
+        function nextQuestion() {
+            if (phase !== 'revealed') return;
+            startQuestion(lastCorrect ? activeTeam : null);
+        }
+
+        function skipQuestion() {
+            if (phase === 'setup' || phase === 'over') return;
+            lastCorrect = false;
+            activeTeam = null;
+            phase = 'revealed';
+            renderQuestion(true);
+            setStatus('Η ερώτηση παραλείφθηκε. (Enter/N για επόμενη)');
+        }
+
+        function showWinner(team) {
+            phase = 'over';
+            document.getElementById('final-text').innerText = `🏆 Νικήτρια: ${TEAM_NAMES[team]} ΟΜΑΔΑ! 🏆`;
+            document.getElementById('final-overlay').style.display = 'flex';
+            playCorrect();
+        }
+
+        function endByQuestions() {
+            phase = 'over';
+            let best = 1;
+            for (let t = 2; t <= numTeams; t++) if (scores[t] > scores[best]) best = t;
+            const tie = Object.keys(scores).filter(t => scores[t] === scores[best]).length > 1;
+            document.getElementById('final-text').innerText = tie
+                ? 'Οι ερωτήσεις τελείωσαν — Ισοπαλία!'
+                : `Οι ερωτήσεις τελείωσαν — Νικήτρια: ${TEAM_NAMES[best]} ΟΜΑΔΑ!`;
+            document.getElementById('final-overlay').style.display = 'flex';
+        }
+
+        // --- Helps ---
+        function availableOpts() {
+            return [0, 1, 2, 3].filter(i => !hiddenOpts.has(i) && !wrongOpts.has(i));
+        }
+        function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+        function useHelp(team, type) {
+            if (phase !== 'answering' || activeTeam !== team || !helps[team][type]) return;
+            const q = questions[qi];
+            const avail = availableOpts();
+            const wrongAvail = avail.filter(i => i !== q.correct);
+            helps[team][type] = false;
+            playHelp();
+
+            if (type === 'fifty') {
+                // Μένει η σωστή + μία λάθος
+                const keepWrong = pick(wrongAvail);
+                wrongAvail.forEach(i => { if (i !== keepWrong) hiddenOpts.add(i); });
+                if (selected !== null && hiddenOpts.has(selected)) selected = null;
+                setHelpInfo('50/50: αφαιρέθηκαν δύο λάθος απαντήσεις.');
+            } else if (type === 'audience') {
+                const fav = Math.random() < AUDIENCE_CORRECT_CHANCE || wrongAvail.length === 0 ? q.correct : pick(wrongAvail);
+                const others = avail.filter(i => i !== fav);
+                const favPct = others.length === 0 ? 100 : 45 + Math.floor(Math.random() * 26); // 45-70%
+                const rest = 100 - favPct;
+                const weights = others.map(() => Math.random() + 0.1);
+                const sum = weights.reduce((a, b) => a + b, 0);
+                audience = {};
+                audience[fav] = favPct;
+                let used = 0;
+                others.forEach((i, k) => {
+                    const v = k === others.length - 1 ? rest - used : Math.floor(rest * weights[k] / sum);
+                    audience[i] = Math.max(0, v);
+                    used += v;
+                });
+                setHelpInfo('👥 Το κοινό ψήφισε!');
+            } else if (type === 'phone') {
+                const sug = Math.random() < PHONE_CORRECT_CHANCE || wrongAvail.length === 0 ? q.correct : pick(wrongAvail);
+                const phrases = [
+                    `«Χμμ... νομίζω ότι είναι το ${LETTERS[sug]}, αλλά δεν είμαι 100% σίγουρος.»`,
+                    `«Αν έπρεπε να βάλω στοίχημα, θα έλεγα ${LETTERS[sug]}.»`,
+                    `«Μου φαίνεται σαν το ${LETTERS[sug]}... το έχω ακούσει κάπου.»`,
+                    `«Είμαι σχεδόν σίγουρος: ${LETTERS[sug]}!»`
+                ];
+                setHelpInfo('📞 Ο φίλος σου λέει: ' + pick(phrases));
+            }
+            renderQuestion();
+        }
+
+        // --- Keyboard ---
+        document.addEventListener('keydown', (e) => {
+            if (phase === 'setup') return;
+            const key = e.key.toLowerCase();
+            if (key === 'a') buzz(1);
+            else if (key === 'l') buzz(2);
+            else if (key === 'g') buzz(3);
+            else if (key === 'y') buzz(4);
+            else if (key >= '1' && key <= '4') selectAnswer(parseInt(key, 10) - 1);
+            else if (key === '5') useHelp(activeTeam, 'fifty');
+            else if (key === '6') useHelp(activeTeam, 'audience');
+            else if (key === '7') useHelp(activeTeam, 'phone');
+            else if (e.key === 'Enter') { e.preventDefault(); confirmAnswer(); }
+            else if (key === 'n') nextQuestion();
+        });
+    </script>
+</body>
+</html>

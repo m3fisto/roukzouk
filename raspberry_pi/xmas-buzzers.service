@@ -1,0 +1,14 @@
+[Unit]
+Description=Xmas game GPIO buzzers -> virtual keyboard
+After=systemd-modules-load.service
+
+[Service]
+Type=simple
+User=root
+ExecStartPre=/sbin/modprobe uinput
+ExecStart=/usr/bin/python3 /home/xmas-project/raspberry_pi/buzzer_gpio.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
