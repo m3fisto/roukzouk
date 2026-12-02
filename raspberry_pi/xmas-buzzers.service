@@ -6,7 +6,7 @@ After=systemd-modules-load.service
 Type=simple
 User=root
 ExecStartPre=/sbin/modprobe uinput
-ExecStart=/usr/bin/python3 /home/xmas-project/raspberry_pi/buzzer_gpio.py
+ExecStart=/usr/bin/python3 /home/xmas-project/roukzouk/raspberry_pi/buzzer_gpio.py
 Restart=always
 RestartSec=2
 

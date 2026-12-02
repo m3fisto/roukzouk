@@ -1,8 +1,8 @@
 # Raspberry Pi 3B – Kiosk + GPIO buzzers
 
 ## Εγκατάσταση
-1. Raspberry Pi OS (με desktop), repo στο `/home/xmas-project`.
-2. `sudo bash /home/xmas-project/raspberry_pi/install.sh`
+1. Raspberry Pi OS (με desktop), repo στο `/home/xmas-project/roukzouk`.
+2. `sudo bash /home/xmas-project/roukzouk/raspberry_pi/install.sh`
 3. `sudo reboot`
 
 Στο boot: autologin στο desktop → Chromium kiosk στο `http://localhost:8000/index.html`.
@@ -28,3 +28,8 @@ GND: pin 9, 14, 20, 25. Δεν χρειάζονται αντιστάσεις (ε
   `~/.config/labwc/autostart` ή `~/.config/autostart/xmas-kiosk.desktop`.
 - Ήχος: ορίστε έξοδο (HDMI/jack) από `raspi-config` → System → Audio.
 - Το αποθηκευμένο σκορ είναι στο profile του Chromium. Κουμπί «Νέο Παιχνίδι» το σβήνει.
+
+## Σημειώσεις
+- Emoji/icons: η εγκατάσταση τώρα προσθέτει `fonts-noto-color-emoji`, `fonts-noto-core` και `fontconfig`.
+- Αν το Chromium παραμένει αργό: κλείστε περιττές εφαρμογές, χρησιμοποιήστε 1920×1080 ή χαμηλότερη ανάλυση και ενεργοποιήστε 64-bit Raspberry Pi OS αν υποστηρίζεται από το μοντέλο σας.
+- Τα 60 άτομα χιονιού περιορίστηκαν σε 30 στο παιχνίδι «Άκου τι είπαν τα Ξωτικά» για χαμηλότερη φόρτιση του Pi 3.

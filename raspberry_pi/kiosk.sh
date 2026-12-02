@@ -19,8 +19,10 @@ fi
 BROWSER=chromium-browser
 command -v chromium >/dev/null 2>&1 && BROWSER=chromium
 
-exec $BROWSER \
+exec "$BROWSER" \
     --kiosk "$URL" \
+    --enable-gpu-rasterization --ignore-gpu-blocklist --use-gl=egl \
+    --disable-background-networking --disable-component-update --disable-sync \
     --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
     --disable-translate --no-first-run --check-for-update-interval=31536000 \
     --autoplay-policy=no-user-gesture-required \
