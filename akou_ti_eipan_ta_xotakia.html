@@ -538,7 +538,7 @@
         <button onclick="newGame()">🗑️ Νέο Παιχνίδι</button>
         <button onclick="prevQuestion()">&larr; Προηγούμενη</button>
         <button onclick="nextQuestion()">Επόμενη &rarr;</button>
-        <span class="info-text"> | Πλήκτρα: 1-5 (Αποκάλυψη), A (Ομάδα 1), L (Ομάδα 2), X (Λάθος: 1η απάντηση γύρου αλλάζει σειρά αμέσως, αλλιώς 3 Χ αλλάζουν σειρά)</span>
+        <span class="info-text"> | Πλήκτρα: 1-5 (Αποκάλυψη), A/L/G/Y (Ομάδες), X (Λάθος), Space (Reset buzzers)</span>
     </div>
 
     <div id="question-container">Φορτώστε το αρχείο CSV για να ξεκινήσετε...</div>
@@ -783,8 +783,14 @@
         function updateTeamLabels() {
             const left = document.querySelector('#team1 .team-name');
             const right = document.querySelector('#team2 .team-name');
+            const leftKey = document.querySelector('#team1 small');
+            const rightKey = document.querySelector('#team2 small');
+            const leftKeyName = { 1: 'A', 2: 'L', 3: 'G', 4: 'Y', 5: '', 6: '', 7: '', 8: '' }[currentPair[0]];
+            const rightKeyName = { 1: 'A', 2: 'L', 3: 'G', 4: 'Y', 5: '', 6: '', 7: '', 8: '' }[currentPair[1]];
             if (left) left.textContent = teamNames[currentPair[0] - 1];
             if (right) right.textContent = teamNames[currentPair[1] - 1];
+            if (leftKey) leftKey.textContent = leftKeyName ? `(Πλήκτρο ${leftKeyName})` : '(Buzzer)';
+            if (rightKey) rightKey.textContent = rightKeyName ? `(Πλήκτρο ${rightKeyName})` : '(Buzzer)';
             renderScoreboards();
         }
 
@@ -1111,14 +1117,14 @@
                 const index = parseInt(e.key) - 1;
                 revealAnswer(index);
             }
-            // 'a' or 'A' for left team of current pair
-            if (e.key.toLowerCase() === 'a') {
-                activateBuzzer(1);
+
+            // Map physical buzzer teams to the active pair's left/right position.
+            const buzzerRealTeam = { a: 1, l: 2, g: 3, y: 4 }[e.key.toLowerCase()];
+            if (buzzerRealTeam) {
+                if (buzzerRealTeam === currentPair[0]) activateBuzzer(1);
+                else if (buzzerRealTeam === currentPair[1]) activateBuzzer(2);
             }
-            // 'l' or 'L' for right team of current pair
-            if (e.key.toLowerCase() === 'l') {
-                activateBuzzer(2);
-            }
+
             // Space to reset buzzers
             if (e.code === 'Space') {
                 e.preventDefault();
