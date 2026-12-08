@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Arduino / VS Code
+.vscode/
+*.bin
+*.elf
+*.hex
+build/
+
+# Optional editor backups
+*~
+*.swp
+*.swo
+
+
+.playwright-mcp/

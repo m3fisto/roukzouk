@@ -6,6 +6,7 @@ const int buttonTeam2 = 1; // L
 const int buttonTeam3 = 4; // G
 const int buttonTeam4 = 5; // Y
 const int buttonReset = 3;
+const int buttonX = 2; // X
 
 const int ledTeam1 = 6;
 const int ledTeam2 = 7;
@@ -27,6 +28,7 @@ void setup() {
   pinMode(buttonTeam3, INPUT_PULLUP);
   pinMode(buttonTeam4, INPUT_PULLUP);
   pinMode(buttonReset, INPUT_PULLUP);
+  pinMode(buttonX, INPUT_PULLUP);
 
   pinMode(ledTeam1, OUTPUT);
   pinMode(ledTeam2, OUTPUT);
@@ -47,6 +49,13 @@ void loop() {
     if (!wasConnected) {
       Serial.println("BLE Connected! Ready for game.");
       wasConnected = true;
+    }
+
+    // The X button works outside the team buzzer lock state.
+    if (digitalRead(buttonX) == LOW) {
+      bleKeyboard.write('x');
+      Serial.println("X button pressed -> Sent 'x'");
+      delay(300); // Debounce
     }
 
     // PHASE 1: System is free. Wait for a team to press.
