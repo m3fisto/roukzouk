@@ -9,6 +9,7 @@ const int buttonTeam5 = 10; // B
 const int buttonReset = 3;
 const int buttonX = 2; // X
 const int buttonNext = 6;
+const int buttonEnter = 7; // Enter
 
 // --- Bluetooth Keyboard Setup ---
 BleKeyboard bleKeyboard("Buzzer", "Santa", 100);
@@ -28,6 +29,7 @@ void setup() {
   pinMode(buttonReset, INPUT_PULLUP);
   pinMode(buttonX, INPUT_PULLUP);
   pinMode(buttonNext, INPUT_PULLUP);
+  pinMode(buttonEnter, INPUT_PULLUP);
 
   Serial.println("Starting BLE Keyboard...");
   bleKeyboard.begin();
@@ -54,6 +56,13 @@ void loop() {
     if (digitalRead(buttonNext) == LOW) {
       bleKeyboard.write(KEY_RIGHT_ARROW);
       Serial.println("Next question pressed -> Sent Right Arrow");
+      delay(350); // Debounce
+    }
+
+    // Enter button, independent of buzzer lock.
+    if (digitalRead(buttonEnter) == LOW) {
+      bleKeyboard.write(KEY_RETURN);
+      Serial.println("Enter button pressed -> Sent Enter");
       delay(350); // Debounce
     }
 
