@@ -5,16 +5,13 @@ const int buttonTeam1 = 0; // A
 const int buttonTeam2 = 1; // L
 const int buttonTeam3 = 4; // G
 const int buttonTeam4 = 5; // Y
+const int buttonTeam5 = 10; // B
 const int buttonReset = 3;
 const int buttonX = 2; // X
-
-const int ledTeam1 = 6;
-const int ledTeam2 = 7;
-const int ledTeam3 = 8;
-const int ledTeam4 = 10;
+const int buttonNext = 6;
 
 // --- Bluetooth Keyboard Setup ---
-BleKeyboard bleKeyboard("Christmas Buzzer", "Santa", 100);
+BleKeyboard bleKeyboard("Buzzer", "Santa", 100);
 
 bool isLocked = false;
 bool wasConnected = false;
@@ -27,18 +24,10 @@ void setup() {
   pinMode(buttonTeam2, INPUT_PULLUP);
   pinMode(buttonTeam3, INPUT_PULLUP);
   pinMode(buttonTeam4, INPUT_PULLUP);
+  pinMode(buttonTeam5, INPUT_PULLUP);
   pinMode(buttonReset, INPUT_PULLUP);
   pinMode(buttonX, INPUT_PULLUP);
-
-  pinMode(ledTeam1, OUTPUT);
-  pinMode(ledTeam2, OUTPUT);
-  pinMode(ledTeam3, OUTPUT);
-  pinMode(ledTeam4, OUTPUT);
-
-  digitalWrite(ledTeam1, LOW);
-  digitalWrite(ledTeam2, LOW);
-  digitalWrite(ledTeam3, LOW);
-  digitalWrite(ledTeam4, LOW);
+  pinMode(buttonNext, INPUT_PULLUP);
 
   Serial.println("Starting BLE Keyboard...");
   bleKeyboard.begin();
@@ -51,41 +40,53 @@ void loop() {
       wasConnected = true;
     }
 
-    // The X button works outside the team buzzer lock state.
+    // --- Physical X: Wrong answer ---
     if (digitalRead(buttonX) == LOW) {
+      if (isLocked) {
+        isLocked = false;
+      }
       bleKeyboard.write('x');
-      Serial.println("X button pressed -> Sent 'x'");
-      delay(300); // Debounce
+      Serial.println("X button pressed -> Sent 'x' and reset buzzer lock");
+      delay(300);
+    }
+
+    // Next question button, independent of buzzer lock.
+    if (digitalRead(buttonNext) == LOW) {
+      bleKeyboard.write(KEY_RIGHT_ARROW);
+      Serial.println("Next question pressed -> Sent Right Arrow");
+      delay(350); // Debounce
     }
 
     // PHASE 1: System is free. Wait for a team to press.
     if (!isLocked) {
       if (digitalRead(buttonTeam1) == LOW) {
         isLocked = true;
-        digitalWrite(ledTeam1, HIGH);
         bleKeyboard.write('a');
         Serial.println("Team 1 pressed -> Sent 'a'");
         delay(300); // Debounce
       }
       else if (digitalRead(buttonTeam2) == LOW) {
         isLocked = true;
-        digitalWrite(ledTeam2, HIGH);
         bleKeyboard.write('l');
         Serial.println("Team 2 pressed -> Sent 'l'");
         delay(300); // Debounce
       }
       else if (digitalRead(buttonTeam3) == LOW) {
         isLocked = true;
-        digitalWrite(ledTeam3, HIGH);
         bleKeyboard.write('g');
         Serial.println("Team 3 pressed -> Sent 'g'");
         delay(300); // Debounce
       }
       else if (digitalRead(buttonTeam4) == LOW) {
         isLocked = true;
-        digitalWrite(ledTeam4, HIGH);
         bleKeyboard.write('y');
         Serial.println("Team 4 pressed -> Sent 'y'");
+        delay(300); // Debounce
+      }
+      else if (digitalRead(buttonTeam5) == LOW) {
+        isLocked = true;
+        bleKeyboard.write('b');
+        Serial.println("Team 5 pressed -> Sent 'b'");
         delay(300); // Debounce
       }
     }
@@ -94,10 +95,6 @@ void loop() {
     else {
       if (digitalRead(buttonReset) == LOW) {
         isLocked = false;
-        digitalWrite(ledTeam1, LOW);
-        digitalWrite(ledTeam2, LOW);
-        digitalWrite(ledTeam3, LOW);
-        digitalWrite(ledTeam4, LOW);
         bleKeyboard.write(' '); // Send Space to reset the HTML game
         Serial.println("Reset pressed -> Sent 'Space'");
         delay(300); // Debounce
