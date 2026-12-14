@@ -538,7 +538,6 @@
         <button onclick="prevRound()">&larr; Προηγούμενη</button>
         <button onclick="nextRound()">Επόμενη &rarr;</button>
         <button id="play-btn" onclick="toggleAutoReveal()">▶️ Έναρξη (Enter)</button>
-        <button onclick="revealRandomLetter()">+1 Γράμμα (N)</button>
         <button onclick="revealAll()">✨ Αποκάλυψη Όλων (R)</button>
         <button onclick="resetBuzzers()">🔓 Reset Buzzers (Space)</button>
         <button onclick="showStrike()">❌ Λάθος (X)</button>
@@ -889,7 +888,7 @@
             }
         }
 
-        function revealRandomLetter() {
+        function revealNextRandomTile() {
             if (hiddenTileIds.length === 0) {
                 stopAutoReveal();
                 return;
@@ -917,12 +916,12 @@
             btn.classList.add('running');
             setStatus("Αποκάλυψη γραμμάτων σε εξέλιξη... Ετοιμαστείτε στα buzzers!");
 
-            revealRandomLetter();
+            revealNextRandomTile();
             autoTimer = setInterval(() => {
                 if (hiddenTileIds.length === 0) {
                     stopAutoReveal();
                 } else {
-                    revealRandomLetter();
+                    revealNextRandomTile();
                 }
             }, speed);
         }
@@ -1046,7 +1045,7 @@
                 roundNumber++;
                 currentRound = getRandomPuzzleIndex(selectedCategory);
                 renderRound();
-            }, 4100);
+            }, 5500);
         }
 
         function prevRound() {
@@ -1207,7 +1206,6 @@
                 e.preventDefault();
                 toggleAutoReveal();
             }
-            else if (key === 'n') revealRandomLetter();
             else if (key === 'r') revealAll();
             else if (key === 'x') showStrike();
             else if (e.key === 'ArrowRight') nextRound();
