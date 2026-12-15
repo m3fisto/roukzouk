@@ -1014,11 +1014,25 @@
             wheelSpinning = true;
             stopAutoReveal();
 
-            const selectedIndex = Math.floor(Math.random() * categories.length);
+            // Προτίμηση κατηγοριών που έχουν ακόμα αχρησιμοποίητες ερωτήσεις
+            const used = new Set([...puzzleHistory, currentRound]);
+            const available = categories
+                .map((c, i) => i)
+                .filter(i => puzzles.some((p, idx) => p.category === categories[i] && !used.has(idx)));
+            const pool = available.length > 0 ? available : categories.map((c, i) => i);
+            const selectedIndex = pool[Math.floor(Math.random() * pool.length)];
+
+            // Τυχαίο σημείο ΜΕΣΑ στο τμήμα (μακριά από τα όρια)
             const segmentAngle = 360 / categories.length;
-            const segmentCenter = (selectedIndex + 0.5) * segmentAngle;
+            const targetAngle = (selectedIndex + 0.2 + Math.random() * 0.6) * segmentAngle;
             const extraTurns = 5 + Math.floor(Math.random() * 3);
-            wheelRotation = wheelRotation + extraTurns * 360 + (360 - segmentCenter);
+
+            // Απόλυτη τελική γωνία: ο δείκτης (πάνω, 0°) πρέπει να δείχνει το targetAngle
+            const startRotation = ((wheelRotation % 360) + 360) % 360;
+            const finalMod = (360 - targetAngle) % 360;
+            let delta = finalMod - startRotation;
+            if (delta < 0) delta += 360;
+            wheelRotation = startRotation + extraTurns * 360 + delta;
 
             const overlay = document.getElementById('wheel-overlay');
             const wheel = document.getElementById('wheel');
@@ -1028,7 +1042,7 @@
             result.innerText = 'Ο τροχός περιστρέφεται...';
             overlay.classList.add('visible');
             wheel.style.transition = 'none';
-            wheel.style.transform = `rotate(${wheelRotation - extraTurns * 360}deg)`;
+            wheel.style.transform = `rotate(${startRotation}deg)`;
             void wheel.offsetWidth;
             wheel.style.transition = 'transform 3.2s cubic-bezier(0.12, 0.65, 0.12, 1)';
             wheel.style.transform = `rotate(${wheelRotation}deg)`;
