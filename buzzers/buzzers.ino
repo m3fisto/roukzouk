@@ -8,7 +8,7 @@ const int buttonTeam4 = 5; // Y
 const int buttonTeam5 = 10; // B
 const int buttonReset = 3;
 const int buttonX = 2; // X
-const int buttonNext = 6;
+const int buttonNext = 6; //arrow right
 const int buttonEnter = 7; // Enter
 
 // --- Bluetooth Keyboard Setup ---
