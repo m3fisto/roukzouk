@@ -532,20 +532,20 @@
 
     <div id="controls">
         <button onclick="newGame()">🗑️ Νέο Παιχνίδι</button>
-        <button type="button" onclick="document.getElementById('csv-file-input').click()">📂 Επιλογή CSV από αρχεία</button>
+        <button type="button" onclick="document.getElementById('csv-file-input').click()">📂 Επιλογή ερωτήσεων</button>
         <input id="csv-file-input" type="file" accept=".csv,text/csv" multiple style="display:none" onchange="loadSelectedCsvFiles(this.files)">
-        <span id="selected-csv-name" class="hint">Δεν έχει επιλεγεί αρχείο</span>
+<!--        <span id="selected-csv-name" class="hint">Δεν έχει επιλεγεί αρχείο</span>-->
         <button onclick="prevRound()">&larr; Προηγούμενη</button>
         <button onclick="nextRound()">Επόμενη &rarr;</button>
         <button id="play-btn" onclick="toggleAutoReveal()">▶️ Έναρξη (Enter)</button>
         <button onclick="revealAll()">✨ Αποκάλυψη Όλων (R)</button>
         <button onclick="resetBuzzers()">🔓 Reset Buzzers (Space)</button>
         <button onclick="showStrike()">❌ Λάθος (X)</button>
-        <select id="speed-select" title="Ταχύτητα Αποκάλυψης">
-            <option value="1500">Γρήγορο (1.5s)</option>
-            <option value="2200" selected>Κανονικό (2.2s)</option>
-            <option value="3200">Αργό (3.2s)</option>
-        </select>
+<!--        <select id="speed-select" title="Ταχύτητα Αποκάλυψης">-->
+<!--            <option value="1500">Γρήγορο (1.5s)</option>-->
+<!--            <option value="2200" selected>Κανονικό (2.2s)</option>-->
+<!--            <option value="3200">Αργό (3.2s)</option>-->
+<!--        </select>-->
     </div>
 
     <div id="game-layout">
