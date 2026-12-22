@@ -16,97 +16,128 @@ BleKeyboard bleKeyboard("Buzzer", "Santa", 100);
 
 bool isLocked = false;
 bool wasConnected = false;
+bool waitingForPlayerRelease = true;
+
+const unsigned long debounceMs = 30;
+const int playerButtonCount = 5;
+
+enum ButtonIndex {
+  team1Index, team2Index, team3Index, team4Index, team5Index,
+  resetIndex, wrongIndex, nextIndex, enterIndex, buttonCount
+};
+
+struct DebouncedButton {
+  int pin;
+  int rawState;
+  int stableState;
+  unsigned long lastChange;
+  bool pressed;
+
+  DebouncedButton(int inputPin)
+    : pin(inputPin), rawState(HIGH), stableState(HIGH),
+      lastChange(0), pressed(false) {}
+
+  void update(unsigned long now) {
+    pressed = false;
+    const int reading = digitalRead(pin);
+    if (reading != rawState) {
+      rawState = reading;
+      lastChange = now;
+    }
+    if (now - lastChange >= debounceMs && stableState != rawState) {
+      stableState = rawState;
+      pressed = stableState == LOW;
+    }
+  }
+
+  bool isReleased(unsigned long now) const {
+    return rawState == HIGH && stableState == HIGH &&
+           now - lastChange >= debounceMs;
+  }
+};
+
+DebouncedButton buttons[] = {
+  buttonTeam1, buttonTeam2, buttonTeam3, buttonTeam4, buttonTeam5,
+  buttonReset, buttonX, buttonNext, buttonEnter
+};
+const char playerKeys[] = {'a', 'l', 'g', 'y', 'b'};
 
 void setup() {
   Serial.begin(115200);
 
   // Initialize Pins
-  pinMode(buttonTeam1, INPUT_PULLUP);
-  pinMode(buttonTeam2, INPUT_PULLUP);
-  pinMode(buttonTeam3, INPUT_PULLUP);
-  pinMode(buttonTeam4, INPUT_PULLUP);
-  pinMode(buttonTeam5, INPUT_PULLUP);
-  pinMode(buttonReset, INPUT_PULLUP);
-  pinMode(buttonX, INPUT_PULLUP);
-  pinMode(buttonNext, INPUT_PULLUP);
-  pinMode(buttonEnter, INPUT_PULLUP);
+  for (int i = 0; i < buttonCount; ++i) {
+    pinMode(buttons[i].pin, INPUT_PULLUP);
+  }
 
   Serial.println("Starting BLE Keyboard...");
   bleKeyboard.begin();
 }
 
 void loop() {
+  const unsigned long now = millis();
+  for (int i = 0; i < buttonCount; ++i) {
+    buttons[i].update(now);
+  }
+
   if (bleKeyboard.isConnected()) {
     if (!wasConnected) {
       Serial.println("BLE Connected! Ready for game.");
       wasConnected = true;
+      waitingForPlayerRelease = true;
+      return;
     }
 
-    // --- Physical X: Wrong answer ---
-    if (digitalRead(buttonX) == LOW) {
-      if (isLocked) {
-        isLocked = false;
-      }
+    if (buttons[resetIndex].pressed) {
+      isLocked = false;
+      waitingForPlayerRelease = true;
+      bleKeyboard.write(' ');
+      Serial.println("Reset pressed -> Sent 'Space'");
+    }
+
+    if (buttons[wrongIndex].pressed) {
+      isLocked = false;
+      waitingForPlayerRelease = true;
       bleKeyboard.write('x');
       Serial.println("X button pressed -> Sent 'x' and reset buzzer lock");
-      delay(300);
     }
 
     // Next question button, independent of buzzer lock.
-    if (digitalRead(buttonNext) == LOW) {
+    if (buttons[nextIndex].pressed) {
       bleKeyboard.write(KEY_RIGHT_ARROW);
       Serial.println("Next question pressed -> Sent Right Arrow");
-      delay(350); // Debounce
     }
 
     // Enter button, independent of buzzer lock.
-    if (digitalRead(buttonEnter) == LOW) {
+    if (buttons[enterIndex].pressed) {
       bleKeyboard.write(KEY_RETURN);
       Serial.println("Enter button pressed -> Sent Enter");
-      delay(350); // Debounce
     }
 
-    // PHASE 1: System is free. Wait for a team to press.
+    // Discard player edges until every input has been stably released.
+    if (waitingForPlayerRelease) {
+      bool allReleased = true;
+      for (int i = 0; i < playerButtonCount; ++i) {
+        if (!buttons[i].isReleased(now)) {
+          allReleased = false;
+        }
+      }
+      waitingForPlayerRelease = !allReleased;
+      return;
+    }
+
     if (!isLocked) {
-      if (digitalRead(buttonTeam1) == LOW) {
-        isLocked = true;
-        bleKeyboard.write('a');
-        Serial.println("Team 1 pressed -> Sent 'a'");
-        delay(300); // Debounce
-      }
-      else if (digitalRead(buttonTeam2) == LOW) {
-        isLocked = true;
-        bleKeyboard.write('l');
-        Serial.println("Team 2 pressed -> Sent 'l'");
-        delay(300); // Debounce
-      }
-      else if (digitalRead(buttonTeam3) == LOW) {
-        isLocked = true;
-        bleKeyboard.write('g');
-        Serial.println("Team 3 pressed -> Sent 'g'");
-        delay(300); // Debounce
-      }
-      else if (digitalRead(buttonTeam4) == LOW) {
-        isLocked = true;
-        bleKeyboard.write('y');
-        Serial.println("Team 4 pressed -> Sent 'y'");
-        delay(300); // Debounce
-      }
-      else if (digitalRead(buttonTeam5) == LOW) {
-        isLocked = true;
-        bleKeyboard.write('b');
-        Serial.println("Team 5 pressed -> Sent 'b'");
-        delay(300); // Debounce
-      }
-    }
-
-    // PHASE 2: System is locked. Wait for the host to reset.
-    else {
-      if (digitalRead(buttonReset) == LOW) {
-        isLocked = false;
-        bleKeyboard.write(' '); // Send Space to reset the HTML game
-        Serial.println("Reset pressed -> Sent 'Space'");
-        delay(300); // Debounce
+      for (int i = 0; i < playerButtonCount; ++i) {
+        if (buttons[i].pressed) {
+          isLocked = true;
+          bleKeyboard.write(playerKeys[i]);
+          Serial.print("Team ");
+          Serial.print(i + 1);
+          Serial.print(" pressed -> Sent '");
+          Serial.print(playerKeys[i]);
+          Serial.println("'");
+          break;
+        }
       }
     }
   }

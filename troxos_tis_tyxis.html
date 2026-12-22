@@ -534,18 +534,12 @@
         <button onclick="newGame()">🗑️ Νέο Παιχνίδι</button>
         <button type="button" onclick="document.getElementById('csv-file-input').click()">📂 Επιλογή ερωτήσεων</button>
         <input id="csv-file-input" type="file" accept=".csv,text/csv" multiple style="display:none" onchange="loadSelectedCsvFiles(this.files)">
-<!--        <span id="selected-csv-name" class="hint">Δεν έχει επιλεγεί αρχείο</span>-->
         <button onclick="prevRound()">&larr; Προηγούμενη</button>
         <button onclick="nextRound()">Επόμενη &rarr;</button>
         <button id="play-btn" onclick="toggleAutoReveal()">▶️ Έναρξη (Enter)</button>
         <button onclick="revealAll()">✨ Αποκάλυψη Όλων (R)</button>
         <button onclick="resetBuzzers()">🔓 Reset Buzzers (Space)</button>
         <button onclick="showStrike()">❌ Λάθος (X)</button>
-<!--        <select id="speed-select" title="Ταχύτητα Αποκάλυψης">-->
-<!--            <option value="1500">Γρήγορο (1.5s)</option>-->
-<!--            <option value="2200" selected>Κανονικό (2.2s)</option>-->
-<!--            <option value="3200">Αργό (3.2s)</option>-->
-<!--        </select>-->
     </div>
 
     <div id="game-layout">
@@ -717,8 +711,6 @@
                 restoreState();
                 renderRound();
 
-                const names = [...files].map(file => file.name).join(', ');
-                document.getElementById('selected-csv-name').innerText = names;
                 setStatus(`Φορτώθηκαν ${puzzles.length} ερωτήσεις από ${files.length} αρχείο/α.`);
             } catch (error) {
                 setStatus(error.message || 'Αποτυχία φόρτωσης των επιλεγμένων CSV αρχείων');
@@ -910,7 +902,6 @@
         // --- Auto-Reveal Timer ---
         function startAutoReveal() {
             if (autoTimer || hiddenTileIds.length === 0) return;
-            const speed = parseInt(document.getElementById('speed-select').value, 10);
             const btn = document.getElementById('play-btn');
             btn.innerText = "⏸️ Παύση (Enter)";
             btn.classList.add('running');
@@ -923,7 +914,7 @@
                 } else {
                     revealNextRandomTile();
                 }
-            }, speed);
+            }, 2200);
         }
 
         function stopAutoReveal() {
@@ -944,14 +935,6 @@
                 startAutoReveal();
             }
         }
-
-        // Restart timer with new speed if changed while running
-        document.getElementById('speed-select').addEventListener('change', () => {
-            if (autoTimer) {
-                stopAutoReveal();
-                startAutoReveal();
-            }
-        });
 
         // --- Buzzer & Scoring Logic ---
         function activateBuzzer(teamId) {
