@@ -1,44 +1,24 @@
 #include <BleKeyboard.h>
 
-// --- Pin Definitions for ESP32-C3 ---
-const int buttonTeam1 = 0; // A
-const int buttonTeam2 = 1; // L
-const int buttonTeam3 = 4; // G
-const int buttonTeam4 = 5; // Y
-const int buttonTeam5 = 10; // B
-const int buttonReset = 3;
-const int buttonX = 2; // X
-const int buttonNext = 6; //arrow right
-const int buttonEnter = 7; // Enter
-
-// --- Bluetooth Keyboard Setup ---
-BleKeyboard bleKeyboard("Buzzer", "Santa", 100);
-
-bool isLocked = false;
-bool wasConnected = false;
-bool waitingForPlayerRelease = true;
+// ESP32-C3 BLE keyboard with 9 buttons. Each press sends one key.
+// Which team buzzed first is decided by the game page, not here.
 
 const unsigned long debounceMs = 30;
-const int playerButtonCount = 5;
 
-enum ButtonIndex {
-  team1Index, team2Index, team3Index, team4Index, team5Index,
-  resetIndex, wrongIndex, nextIndex, enterIndex, buttonCount
-};
-
-struct DebouncedButton {
+struct KeyButton {
   int pin;
+  uint8_t key;
+  const char *label;
   int rawState;
   int stableState;
   unsigned long lastChange;
-  bool pressed;
 
-  DebouncedButton(int inputPin)
-    : pin(inputPin), rawState(HIGH), stableState(HIGH),
-      lastChange(0), pressed(false) {}
+  KeyButton(int inputPin, uint8_t sentKey, const char *name)
+    : pin(inputPin), key(sentKey), label(name),
+      rawState(HIGH), stableState(HIGH), lastChange(0) {}
 
-  void update(unsigned long now) {
-    pressed = false;
+  // True once per debounced press (HIGH -> LOW, INPUT_PULLUP).
+  bool pressed(unsigned long now) {
     const int reading = digitalRead(pin);
     if (reading != rawState) {
       rawState = reading;
@@ -46,105 +26,52 @@ struct DebouncedButton {
     }
     if (now - lastChange >= debounceMs && stableState != rawState) {
       stableState = rawState;
-      pressed = stableState == LOW;
+      return stableState == LOW;
     }
-  }
-
-  bool isReleased(unsigned long now) const {
-    return rawState == HIGH && stableState == HIGH &&
-           now - lastChange >= debounceMs;
+    return false;
   }
 };
 
-DebouncedButton buttons[] = {
-  buttonTeam1, buttonTeam2, buttonTeam3, buttonTeam4, buttonTeam5,
-  buttonReset, buttonX, buttonNext, buttonEnter
+KeyButton buttons[] = {
+  // Teams
+  KeyButton(0, 'a', "Team 1 -> 'a'"),
+  KeyButton(1, 'l', "Team 2 -> 'l'"),
+  KeyButton(4, 'g', "Team 3 -> 'g'"),
+  KeyButton(5, 'y', "Team 4 -> 'y'"),
+  KeyButton(10, 'b', "Team 5 -> 'b'"),
+  // Presenter
+  KeyButton(2, 'x', "Wrong -> 'x'"),
+  KeyButton(7, KEY_RETURN, "Start/Pause -> Enter"),
+  KeyButton(6, KEY_RIGHT_ARROW, "Next -> Right Arrow"),
+  KeyButton(3, ' ', "Reset -> Space"),
 };
-const char playerKeys[] = {'a', 'l', 'g', 'y', 'b'};
+const int buttonCount = sizeof(buttons) / sizeof(buttons[0]);
+
+BleKeyboard bleKeyboard("Buzzer", "Santa", 100);
+bool wasConnected = false;
 
 void setup() {
   Serial.begin(115200);
-
-  // Initialize Pins
   for (int i = 0; i < buttonCount; ++i) {
     pinMode(buttons[i].pin, INPUT_PULLUP);
   }
-
   Serial.println("Starting BLE Keyboard...");
   bleKeyboard.begin();
 }
 
 void loop() {
   const unsigned long now = millis();
+  const bool connected = bleKeyboard.isConnected();
+
+  if (connected != wasConnected) {
+    wasConnected = connected;
+    Serial.println(connected ? "BLE Connected!" : "BLE Disconnected. Waiting for pairing...");
+  }
+
   for (int i = 0; i < buttonCount; ++i) {
-    buttons[i].update(now);
-  }
-
-  if (bleKeyboard.isConnected()) {
-    if (!wasConnected) {
-      Serial.println("BLE Connected! Ready for game.");
-      wasConnected = true;
-      waitingForPlayerRelease = true;
-      return;
-    }
-
-    if (buttons[resetIndex].pressed) {
-      isLocked = false;
-      waitingForPlayerRelease = true;
-      bleKeyboard.write(' ');
-      Serial.println("Reset pressed -> Sent 'Space'");
-    }
-
-    if (buttons[wrongIndex].pressed) {
-      isLocked = false;
-      waitingForPlayerRelease = true;
-      bleKeyboard.write('x');
-      Serial.println("X button pressed -> Sent 'x' and reset buzzer lock");
-    }
-
-    // Next question button, independent of buzzer lock.
-    if (buttons[nextIndex].pressed) {
-      bleKeyboard.write(KEY_RIGHT_ARROW);
-      Serial.println("Next question pressed -> Sent Right Arrow");
-    }
-
-    // Enter button, independent of buzzer lock.
-    if (buttons[enterIndex].pressed) {
-      bleKeyboard.write(KEY_RETURN);
-      Serial.println("Enter button pressed -> Sent Enter");
-    }
-
-    // Discard player edges until every input has been stably released.
-    if (waitingForPlayerRelease) {
-      bool allReleased = true;
-      for (int i = 0; i < playerButtonCount; ++i) {
-        if (!buttons[i].isReleased(now)) {
-          allReleased = false;
-        }
-      }
-      waitingForPlayerRelease = !allReleased;
-      return;
-    }
-
-    if (!isLocked) {
-      for (int i = 0; i < playerButtonCount; ++i) {
-        if (buttons[i].pressed) {
-          isLocked = true;
-          bleKeyboard.write(playerKeys[i]);
-          Serial.print("Team ");
-          Serial.print(i + 1);
-          Serial.print(" pressed -> Sent '");
-          Serial.print(playerKeys[i]);
-          Serial.println("'");
-          break;
-        }
-      }
-    }
-  }
-  else {
-    if (wasConnected) {
-      Serial.println("BLE Disconnected. Waiting for pairing...");
-      wasConnected = false;
+    if (buttons[i].pressed(now) && connected) {
+      bleKeyboard.write(buttons[i].key);
+      Serial.println(buttons[i].label);
     }
   }
 }

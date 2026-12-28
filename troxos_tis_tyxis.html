@@ -73,7 +73,7 @@
             margin-bottom: clamp(6px, 1vh, 15px);
             font-size: clamp(0.72rem, 0.9vw, 0.9em);
         }
-        button, select {
+        button, select, .menu-link {
             background-color: var(--panel-bg);
             color: white;
             border: 2px solid var(--gold);
@@ -84,7 +84,8 @@
             cursor: pointer;
             transition: background 0.2s, transform 0.1s;
         }
-        button:hover, select:hover { background-color: #1f5c43; }
+        button:hover, select:hover, .menu-link:hover { background-color: #1f5c43; }
+        .menu-link { text-decoration: none; }
         button:active { transform: scale(0.96); }
         button.running {
             background-color: #d97706;
@@ -224,7 +225,43 @@
         #team3 { background-color: var(--team3); }
         #team4 { background-color: var(--team4); color: #1a1a1a; }
         #team5 { background-color: var(--team5); }
-        #team-count-modal { display: none !important; }
+        .team-card.team-unused { display: none; }
+
+        /* Team setup */
+        #setup-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.88);
+        }
+        #setup-modal.hidden { display: none; }
+        .setup-box {
+            width: min(560px, 92vw);
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 24px 30px;
+            text-align: center;
+            background: var(--panel-bg);
+            border: 3px solid var(--gold);
+            border-radius: 16px;
+        }
+        .setup-box h2 { margin: 0 0 12px; color: var(--gold); }
+        .count-opts { display: flex; gap: 10px; justify-content: center; margin: 10px 0 18px; }
+        .count-opts button { font-size: 1.6em; padding: 8px 22px; }
+        .count-opts button.selected { background-color: var(--gold); color: var(--bg-color); }
+        .setup-name-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .setup-name-row label { min-width: 96px; text-align: left; font-weight: bold; }
+        .setup-name-row input {
+            flex: 1;
+            padding: 8px;
+            font-size: 1em;
+            border: none;
+            border-radius: 6px;
+        }
+        .setup-box .setup-start { margin-top: 12px; font-size: 1.3em; padding: 10px 30px; }
         .team-active {
             opacity: 1 !important;
             border-color: var(--gold) !important;
@@ -451,7 +488,7 @@
             #game-area { gap: 7px; }
             #teams-bar {
                 display: grid;
-                grid-template-columns: repeat(5, minmax(0, 1fr));
+                grid-template-columns: repeat(var(--team-count, 5), minmax(0, 1fr));
                 gap: 6px;
             }
             .team-card {
@@ -520,8 +557,6 @@
     </style>
 </head>
 <body>
-<!-- <a href="index.html" style="position:fixed;top:8px;left:8px;z-index:9999;padding:4px 10px;font:14px sans-serif;color:#fff;background:rgba(0,0,0,0.55);border-radius:8px;text-decoration:none;">← Μενού</a> -->
-
     <header>
         <h1>🎡 Τροχός της Τύχης: Βρες τη Λέξη! 🎄</h1>
         <div class="header-badges">
@@ -531,6 +566,7 @@
     </header>
 
     <div id="controls">
+        <a class="menu-link" href="index.html">← Μενού</a>
         <button onclick="newGame()">🗑️ Νέο Παιχνίδι</button>
         <button type="button" onclick="document.getElementById('csv-file-input').click()">📂 Επιλογή ερωτήσεων</button>
         <input id="csv-file-input" type="file" accept=".csv,text/csv" multiple style="display:none" onchange="loadSelectedCsvFiles(this.files)">
@@ -551,31 +587,31 @@
 
     <div id="teams-bar">
         <div id="team1" class="team-card">
-            <div class="team-name">Ξωτικά <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer A)</small></div>
+            <div class="team-name"><span class="team-name-text">Ξωτικά</span> <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer A)</small></div>
             <div id="score1" class="team-score">0</div>
             <button class="win-btn" onclick="awardRoundPoints(1)">🏆 Κέρδισε!</button>
         </div>
 
         <div id="team2" class="team-card">
-            <div class="team-name">Τάρανδοι <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer L)</small></div>
+            <div class="team-name"><span class="team-name-text">Τάρανδοι</span> <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer L)</small></div>
             <div id="score2" class="team-score">0</div>
             <button class="win-btn" onclick="awardRoundPoints(2)">🏆 Κέρδισε!</button>
         </div>
 
         <div id="team3" class="team-card">
-            <div class="team-name">Αστέρια <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer G)</small></div>
+            <div class="team-name"><span class="team-name-text">Αστέρια</span> <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer G)</small></div>
             <div id="score3" class="team-score">0</div>
             <button class="win-btn" onclick="awardRoundPoints(3)">🏆 Κέρδισε!</button>
         </div>
 
         <div id="team4" class="team-card">
-            <div class="team-name">Λαμπιόνια <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer Y)</small></div>
+            <div class="team-name"><span class="team-name-text">Λαμπιόνια</span> <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer Y)</small></div>
             <div id="score4" class="team-score">0</div>
             <button class="win-btn" onclick="awardRoundPoints(4)">🏆 Κέρδισε!</button>
         </div>
 
         <div id="team5" class="team-card">
-            <div class="team-name">Χιονόμπαλες <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer B)</small></div>
+            <div class="team-name"><span class="team-name-text">Χιονόμπαλες</span> <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer B)</small></div>
             <div id="score5" class="team-score">0</div>
             <button class="win-btn" onclick="awardRoundPoints(5)">🏆 Κέρδισε!</button>
         </div>
@@ -583,6 +619,15 @@
     </div>
 
     <div id="strike-overlay">X</div>
+
+    <div id="setup-modal" class="hidden">
+        <form class="setup-box" onsubmit="event.preventDefault(); confirmTeamSetup();">
+            <h2>🎄 Πόσες ομάδες θα παίξουν; 🎄</h2>
+            <div id="setup-count" class="count-opts"></div>
+            <div id="setup-names"></div>
+            <button type="submit" class="setup-start">Έναρξη ▶</button>
+        </form>
+    </div>
 
     <div id="winner-overlay" onclick="hideWinner()">
         <div class="winner-trophy">🏆</div>
@@ -620,13 +665,10 @@
         let wheelRotation = 0;
         let scores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
         let numTeams = 5;
-        const teamLabels = {
-            1: 'ΟΜΑΔΑ ΞΩΤΙΚΑ',
-            2: 'ΟΜΑΔΑ ΤΑΡΑΝΔΟΙ',
-            3: 'ΟΜΑΔΑ ΑΣΤΕΡΙΑ',
-            4: 'ΟΜΑΔΑ ΛΑΜΠΙΟΝΙΑ',
-            5: 'ΟΜΑΔΑ ΧΙΟΝΟΜΠΑΛΕΣ'
-        };
+        const BUZZER_KEYS = { 1: 'A', 2: 'L', 3: 'G', 4: 'Y', 5: 'B' };
+        const DEFAULT_TEAM_NAMES = { 1: 'Ξωτικά', 2: 'Τάρανδοι', 3: 'Αστέρια', 4: 'Λαμπιόνια', 5: 'Χιονόμπαλες' };
+        let teamNames = { ...DEFAULT_TEAM_NAMES };
+        let teamLabels = {};
         const SAVE_KEY = 'troxos_game_state_v1';
         let categories = [];
         const categoryColors = ['#e63946', '#457b9d', '#2e9e4f', '#e0b400', '#8b5cf6', '#ef6c00', '#00acc1'];
@@ -1079,7 +1121,7 @@
 
         function saveState() {
             try {
-                localStorage.setItem(SAVE_KEY, JSON.stringify({ numTeams: 5, scores, currentRound, roundNumber }));
+                localStorage.setItem(SAVE_KEY, JSON.stringify({ numTeams, teamNames, scores, currentRound, roundNumber }));
             } catch (e) { /* ignore */ }
         }
 
@@ -1090,10 +1132,78 @@
                 scores = Object.assign(scores, state.scores);
                 if (puzzles.length > 0) currentRound = Math.min(state.currentRound || 0, puzzles.length - 1);
                 roundNumber = Math.min(Math.max(parseInt(state.roundNumber, 10) || 1, 1), TOTAL_ROUNDS);
+                if (state.teamNames) {
+                    numTeams = Math.min(Math.max(parseInt(state.numTeams, 10) || 5, 1), 5);
+                    teamNames = Object.assign({ ...DEFAULT_TEAM_NAMES }, state.teamNames);
+                    teamSetupDone = true;
+                }
             }
             for (let i = 1; i <= 5; i++) {
                 document.getElementById(`score${i}`).innerText = scores[i] || 0;
             }
+            applyTeams();
+        }
+
+        // --- Team setup (1-5 teams, buzzers A/L/G/Y/B) ---
+        let teamSetupDone = false;
+        let setupCount = 5;
+
+        function toTeamLabel(name) {
+            const upper = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+            return upper.startsWith('ΟΜΑΔΑ') ? upper : `ΟΜΑΔΑ ${upper}`;
+        }
+
+        function applyTeams() {
+            for (let i = 1; i <= 5; i++) {
+                const card = document.getElementById(`team${i}`);
+                card.classList.toggle('team-unused', i > numTeams);
+                card.querySelector('.team-name-text').innerText = teamNames[i];
+                teamLabels[i] = toTeamLabel(teamNames[i]);
+            }
+            document.getElementById('teams-bar').style.setProperty('--team-count', numTeams);
+        }
+
+        function openTeamSetup() {
+            const countBox = document.getElementById('setup-count');
+            countBox.innerHTML = '';
+            for (let n = 1; n <= 5; n++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.innerText = n;
+                btn.onclick = () => selectSetupCount(n);
+                countBox.appendChild(btn);
+            }
+            selectSetupCount(numTeams);
+            document.getElementById('setup-modal').classList.remove('hidden');
+        }
+
+        function selectSetupCount(n) {
+            setupCount = n;
+            document.querySelectorAll('#setup-count button').forEach((btn, i) => btn.classList.toggle('selected', i + 1 === n));
+            const box = document.getElementById('setup-names');
+            const typed = {};
+            box.querySelectorAll('input').forEach(input => { typed[input.dataset.team] = input.value; });
+            box.innerHTML = '';
+            for (let i = 1; i <= n; i++) {
+                const row = document.createElement('div');
+                row.className = 'setup-name-row';
+                row.innerHTML = `<label for="setup-name-${i}">Buzzer ${BUZZER_KEYS[i]}</label>
+                    <input id="setup-name-${i}" data-team="${i}" type="text" maxlength="24" placeholder="${DEFAULT_TEAM_NAMES[i]}">`;
+                row.querySelector('input').value = typed[i] || '';
+                box.appendChild(row);
+            }
+        }
+
+        function confirmTeamSetup() {
+            numTeams = setupCount;
+            for (let i = 1; i <= 5; i++) {
+                const input = document.getElementById(`setup-name-${i}`);
+                teamNames[i] = (input && input.value.trim()) || DEFAULT_TEAM_NAMES[i];
+            }
+            teamSetupDone = true;
+            document.getElementById('setup-modal').classList.add('hidden');
+            applyTeams();
+            saveState();
         }
 
         // --- Winner Celebration ---
@@ -1102,7 +1212,7 @@
 
         function showWinner() {
             stopAutoReveal();
-            const ranking = [1, 2, 3, 4, 5]
+            const ranking = Array.from({ length: numTeams }, (_, i) => i + 1)
                 .map(id => ({ id, pts: scores[id] || 0 }))
                 .sort((a, b) => b.pts - a.pts);
             const top = ranking[0].pts;
@@ -1185,6 +1295,7 @@
 
         // --- Keyboard & ESP32 BLE Buzzer Listeners ---
         document.addEventListener('keydown', (e) => {
+            if (!document.getElementById('setup-modal').classList.contains('hidden')) return;
             if (document.getElementById('winner-overlay').classList.contains('visible')) {
                 if (e.key === 'Escape') hideWinner();
                 return;
@@ -1211,6 +1322,7 @@
 
         // Start game
         restoreState();
+        if (!teamSetupDone) openTeamSetup();
         const savedPuzzleSet = localStorage.getItem('troxos_puzzle_set');
         const puzzleSetSelect = document.getElementById('puzzle-set-select');
         if (puzzleSetSelect) {
