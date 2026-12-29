@@ -15,6 +15,7 @@
             --team3-color: #2e9e4f; /* Green */
             --team4-color: #e0b400; /* Yellow */
             --team5-color: #8b5cf6; /* Purple */
+            --team6-color: #ea580c; /* Orange */
         }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -133,6 +134,7 @@
         .team-c4 { background-color: var(--team4-color); color: #1a1a1a; }
         .team-c4 .team-total { color: #1a1a1a; }
         .team-c5 { background-color: var(--team5-color); }
+        .team-c6 { background-color: var(--team6-color); }
         .team-excluded {
             opacity: 0.2 !important;
             filter: grayscale(1);
@@ -468,6 +470,7 @@
                 <button onclick="selectTeamCount(3)">3</button>
                 <button onclick="selectTeamCount(4)">4</button>
                 <button onclick="selectTeamCount(5)">5</button>
+                <button onclick="selectTeamCount(6)">6</button>
             </div>
             <form id="setup-step-names" style="display:none" onsubmit="event.preventDefault(); saveNames();">
                 <h2>🎄 Ονόματα Ομάδων 🎄</h2>
@@ -492,7 +495,7 @@
         <button onclick="toggleAnswerTimer()">⏯ Χρόνος (Enter)</button>
         <button onclick="showStrike()">❌ Λάθος (X)</button>
         <button onclick="resetBuzzers()">🔓 Reset Buzzers (Space)</button>
-        <span class="info-text"> | Πλήκτρα: 1-5 (Αποκάλυψη), A/L/G/Y/B (Ομάδες)</span>
+        <span class="info-text"> | Πλήκτρα: 1-5 (Αποκάλυψη), A/L/G/Y/B/P (Ομάδες)</span>
     </div>
 
     <div id="question-container">Φορτώστε το αρχείο CSV για να ξεκινήσετε...</div>
@@ -519,13 +522,13 @@
     </div>
 
     <script>
-        // --- Teams (1-5, buzzers A/L/G/Y/B όπως στο buzzers.ino) ---
-        const MAX_TEAMS = 5;
-        const BUZZER_KEYS = { 1: 'A', 2: 'L', 3: 'G', 4: 'Y', 5: 'B' };
-        const BUZZER_TEAMS = { a: 1, l: 2, g: 3, y: 4, b: 5 };
+        // --- Teams (1-6, buzzers A/L/G/Y/B/P όπως στο buzzers.ino) ---
+        const MAX_TEAMS = 6;
+        const BUZZER_KEYS = { 1: 'A', 2: 'L', 3: 'G', 4: 'Y', 5: 'B', 6: 'P' };
+        const BUZZER_TEAMS = { a: 1, l: 2, g: 3, y: 4, b: 5, p: 6 };
         let numTeams = 2;
-        let teamNames = ['ΟΜΑΔΑ 1', 'ΟΜΑΔΑ 2', 'ΟΜΑΔΑ 3', 'ΟΜΑΔΑ 4', 'ΟΜΑΔΑ 5'];
-        let teamScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+        let teamNames = ['ΟΜΑΔΑ 1', 'ΟΜΑΔΑ 2', 'ΟΜΑΔΑ 3', 'ΟΜΑΔΑ 4', 'ΟΜΑΔΑ 5', 'ΟΜΑΔΑ 6'];
+        let teamScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
 
         // --- Round state ---
         let questionsData = [];

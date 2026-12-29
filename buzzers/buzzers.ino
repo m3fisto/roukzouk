@@ -1,6 +1,6 @@
 #include <BleKeyboard.h>
 
-// ESP32-C3 BLE keyboard with 9 buttons. Each press sends one key.
+// ESP32-C3 BLE keyboard with 10 buttons. Each press sends one key.
 // Which team buzzed first is decided by the game page, not here.
 
 const unsigned long debounceMs = 30;
@@ -39,6 +39,7 @@ KeyButton buttons[] = {
   KeyButton(4, 'g', "Team 3 -> 'g'"),
   KeyButton(5, 'y', "Team 4 -> 'y'"),
   KeyButton(10, 'b', "Team 5 -> 'b'"),
+  KeyButton(20, 'p', "Team 6 -> 'p'"), // RX pin: needs "USB CDC On Boot: Enabled"
   // Presenter
   KeyButton(2, 'x', "Wrong -> 'x'"),
   KeyButton(7, KEY_RETURN, "Start/Pause -> Enter"),
@@ -49,6 +50,11 @@ const int buttonCount = sizeof(buttons) / sizeof(buttons[0]);
 
 BleKeyboard bleKeyboard("Buzzer", "Santa", 100);
 bool wasConnected = false;
+
+// Repeated while not connected, so Serial Monitor shows the board is alive
+// even if it was opened after boot (USB CDC drops early output).
+const unsigned long statusIntervalMs = 3000;
+unsigned long lastStatus = 0;
 
 void setup() {
   Serial.begin(115200);
@@ -66,6 +72,11 @@ void loop() {
   if (connected != wasConnected) {
     wasConnected = connected;
     Serial.println(connected ? "BLE Connected!" : "BLE Disconnected. Waiting for pairing...");
+  }
+
+  if (!connected && now - lastStatus >= statusIntervalMs) {
+    lastStatus = now;
+    Serial.println("Not connected - advertising as \"Buzzer\"");
   }
 
   for (int i = 0; i < buttonCount; ++i) {

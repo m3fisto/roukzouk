@@ -17,6 +17,7 @@
             --team3: #2e9e4f;
             --team4: #e0b400;
             --team5: #8b5cf6;
+            --team6: #ea580c;
             --text: #ffffff;
         }
         * { box-sizing: border-box; }
@@ -225,6 +226,7 @@
         #team3 { background-color: var(--team3); }
         #team4 { background-color: var(--team4); color: #1a1a1a; }
         #team5 { background-color: var(--team5); }
+        #team6 { background-color: var(--team6); }
         .team-card.team-unused { display: none; }
 
         /* Team setup */
@@ -615,6 +617,12 @@
             <div id="score5" class="team-score">0</div>
             <button class="win-btn" onclick="awardRoundPoints(5)">🏆 Κέρδισε!</button>
         </div>
+
+        <div id="team6" class="team-card">
+            <div class="team-name"><span class="team-name-text">Καμπανάκια</span> <br><small style="font-size:0.55em; font-weight:normal;">(Buzzer P)</small></div>
+            <div id="score6" class="team-score">0</div>
+            <button class="win-btn" onclick="awardRoundPoints(6)">🏆 Κέρδισε!</button>
+        </div>
     </div>
     </div>
 
@@ -663,10 +671,12 @@
         let excludedTeams = new Set();
         let wheelSpinning = false;
         let wheelRotation = 0;
-        let scores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+        let scores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+        const MAX_TEAMS = 6;
         let numTeams = 5;
-        const BUZZER_KEYS = { 1: 'A', 2: 'L', 3: 'G', 4: 'Y', 5: 'B' };
-        const DEFAULT_TEAM_NAMES = { 1: 'Ξωτικά', 2: 'Τάρανδοι', 3: 'Αστέρια', 4: 'Λαμπιόνια', 5: 'Χιονόμπαλες' };
+        const BUZZER_KEYS = { 1: 'A', 2: 'L', 3: 'G', 4: 'Y', 5: 'B', 6: 'P' };
+        const BUZZER_TEAMS = { a: 1, l: 2, g: 3, y: 4, b: 5, p: 6 };
+        const DEFAULT_TEAM_NAMES = { 1: 'Ξωτικά', 2: 'Τάρανδοι', 3: 'Αστέρια', 4: 'Λαμπιόνια', 5: 'Χιονόμπαλες', 6: 'Καμπανάκια' };
         let teamNames = { ...DEFAULT_TEAM_NAMES };
         let teamLabels = {};
         const SAVE_KEY = 'troxos_game_state_v1';
@@ -840,7 +850,7 @@
             resetBuzzers();
             activeTeamId = null;
             excludedTeams = new Set();
-            for (let i = 1; i <= 5; i++) {
+            for (let i = 1; i <= MAX_TEAMS; i++) {
                 document.getElementById(`team${i}`).classList.remove('team-excluded');
             }
 
@@ -1133,18 +1143,18 @@
                 if (puzzles.length > 0) currentRound = Math.min(state.currentRound || 0, puzzles.length - 1);
                 roundNumber = Math.min(Math.max(parseInt(state.roundNumber, 10) || 1, 1), TOTAL_ROUNDS);
                 if (state.teamNames) {
-                    numTeams = Math.min(Math.max(parseInt(state.numTeams, 10) || 5, 1), 5);
+                    numTeams = Math.min(Math.max(parseInt(state.numTeams, 10) || 5, 1), MAX_TEAMS);
                     teamNames = Object.assign({ ...DEFAULT_TEAM_NAMES }, state.teamNames);
                     teamSetupDone = true;
                 }
             }
-            for (let i = 1; i <= 5; i++) {
+            for (let i = 1; i <= MAX_TEAMS; i++) {
                 document.getElementById(`score${i}`).innerText = scores[i] || 0;
             }
             applyTeams();
         }
 
-        // --- Team setup (1-5 teams, buzzers A/L/G/Y/B) ---
+        // --- Team setup (1-6 teams, buzzers A/L/G/Y/B/P) ---
         let teamSetupDone = false;
         let setupCount = 5;
 
@@ -1154,7 +1164,7 @@
         }
 
         function applyTeams() {
-            for (let i = 1; i <= 5; i++) {
+            for (let i = 1; i <= MAX_TEAMS; i++) {
                 const card = document.getElementById(`team${i}`);
                 card.classList.toggle('team-unused', i > numTeams);
                 card.querySelector('.team-name-text').innerText = teamNames[i];
@@ -1166,7 +1176,7 @@
         function openTeamSetup() {
             const countBox = document.getElementById('setup-count');
             countBox.innerHTML = '';
-            for (let n = 1; n <= 5; n++) {
+            for (let n = 1; n <= MAX_TEAMS; n++) {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.innerText = n;
@@ -1196,7 +1206,7 @@
 
         function confirmTeamSetup() {
             numTeams = setupCount;
-            for (let i = 1; i <= 5; i++) {
+            for (let i = 1; i <= MAX_TEAMS; i++) {
                 const input = document.getElementById(`setup-name-${i}`);
                 teamNames[i] = (input && input.value.trim()) || DEFAULT_TEAM_NAMES[i];
             }
@@ -1208,7 +1218,7 @@
 
         // --- Winner Celebration ---
         let confettiTimer = null;
-        const teamColors = { 1: 'var(--team1)', 2: 'var(--team2)', 3: 'var(--team3)', 4: 'var(--team4)', 5: 'var(--team5)' };
+        const teamColors = { 1: 'var(--team1)', 2: 'var(--team2)', 3: 'var(--team3)', 4: 'var(--team4)', 5: 'var(--team5)', 6: 'var(--team6)' };
 
         function showWinner() {
             stopAutoReveal();
@@ -1225,7 +1235,7 @@
             document.getElementById('winner-points').innerText =
                 (winners.length > 1 ? '🤝 Ισοπαλία με ' : '⭐ ') + `${top} πόντους! ⭐`;
 
-            const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+            const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣'];
             document.getElementById('winner-ranking').innerHTML = ranking
                 .map((r, i) => `<div class="rank-chip">${medals[i]} ${teamLabels[r.id].replace('ΟΜΑΔΑ ', '')}: ${r.pts}</div>`)
                 .join('');
@@ -1276,7 +1286,7 @@
         }
 
         function clearActiveTeams() {
-            for (let i = 1; i <= 5; i++) {
+            for (let i = 1; i <= MAX_TEAMS; i++) {
                 document.getElementById(`team${i}`).classList.remove('team-active');
             }
         }
@@ -1301,11 +1311,7 @@
                 return;
             }
             const key = e.key.toLowerCase();
-            if (key === 'a') activateBuzzer(1);
-            else if (key === 'l') activateBuzzer(2);
-            else if (key === 'g') activateBuzzer(3);
-            else if (key === 'y') activateBuzzer(4);
-            else if (key === 'b') activateBuzzer(5);
+            if (BUZZER_TEAMS[key]) activateBuzzer(BUZZER_TEAMS[key]);
             else if (e.code === 'Space') {
                 e.preventDefault();
                 resetBuzzers();
